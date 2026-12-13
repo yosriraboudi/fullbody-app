@@ -217,3 +217,76 @@ figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-to
 textarea.code { font-family: ui-monospace, monospace; font-size: 11px; height: 90px; resize: none; word-break: break-all; }
 .steps a { color: var(--sc); }
 code { background: var(--card2); padding: 2px 6px; border-radius: 6px; }
+
+/* ===== v9 : animations ===== */
+@keyframes enterUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes slideL { from { opacity: .3; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: .3; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.enter { animation: enterUp .45s cubic-bezier(.2,.8,.3,1) both; }
+main.slide-l { animation: slideL .3s ease-out; }
+main.slide-r { animation: slideR .3s ease-out; }
+
+/* Écran de démarrage */
+#splash { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 40%, #1e1b4b, var(--bg) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: opacity .45s, transform .45s; }
+#splash img { width: 112px; height: 112px; border-radius: 30px; box-shadow: 0 20px 60px rgba(167,139,250,.45); animation: splashIcon 1s cubic-bezier(.2,1.5,.4,1) both; }
+.splash-name { margin-top: 16px; font-size: 28px; font-weight: 900; letter-spacing: -.5px; animation: enterUp .5s .35s both; }
+.splash-sub { color: var(--muted); animation: enterUp .5s .5s both; }
+#splash.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
+@keyframes splashIcon { 0% { transform: scale(.3) rotate(-35deg); opacity: 0; } 60% { transform: scale(1.08) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+
+/* Message d'accueil */
+.greet { margin: 4px 2px 14px; }
+.greet-hi { font-size: 26px; font-weight: 900; letter-spacing: -.4px; background: linear-gradient(90deg, #38bdf8, #a78bfa, #fb923c, #38bdf8); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 6s linear infinite; }
+.greet-line { color: #cbd5e1; font-size: 14px; margin-top: 2px; }
+@keyframes shimmer { to { background-position: 300% 0; } }
+
+/* Carte héro : lueur animée */
+.hero { overflow: hidden; }
+.hero::before { content: ''; position: absolute; inset: -40%; background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 60%); animation: glow 7s ease-in-out infinite alternate; pointer-events: none; }
+.hero > * { position: relative; }
+@keyframes glow { from { transform: translate(-25%, -20%); } to { transform: translate(25%, 15%); } }
+.hero .btn { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); animation: btnPulse 2.4s infinite; }
+@keyframes btnPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 55%, transparent); } 70% { box-shadow: 0 0 0 14px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Anneau qui se remplit */
+.ring-arc { animation: ringFill 1.1s .25s cubic-bezier(.3,.8,.3,1) both; }
+@keyframes ringFill { from { stroke-dashoffset: var(--c0); } to { stroke-dashoffset: var(--c1); } }
+
+/* Série validée */
+.check { position: relative; overflow: visible; }
+.check.burst { animation: bounce .45s cubic-bezier(.2,1.6,.4,1); }
+.check.burst::after { content: ''; position: absolute; inset: -2px; border-radius: 14px; border: 3px solid var(--sc); animation: ripple .6s ease-out forwards; pointer-events: none; }
+@keyframes bounce { 0% { transform: scale(.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes ripple { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+.set-row.is-done { transition: background .3s; }
+.ex-card.just-done { animation: doneFlash .8s ease; }
+@keyframes doneFlash { 0% { background: color-mix(in srgb, var(--sc) 45%, var(--card)); transform: scale(1.02); } 100% { background: var(--card); transform: none; } }
+
+/* Trophée + confettis */
+.fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; }
+.fx-trophy { position: fixed; left: 50%; top: 30%; z-index: 41; font-size: 110px; pointer-events: none; filter: drop-shadow(0 10px 30px rgba(250,204,21,.6)); animation: trophy 1.9s cubic-bezier(.2,1.2,.4,1) forwards; }
+@keyframes trophy { 0% { transform: translate(-50%, -120vh) rotate(-30deg); } 30% { transform: translate(-50%, -50%) rotate(8deg) scale(1.1); } 40% { transform: translate(-50%, -50%) rotate(0) scale(1); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } }
+
+/* Série de régularité */
+.streak { display: flex; align-items: center; gap: 14px; }
+.flame { width: 64px; flex: none; text-align: center; line-height: 1; transform-origin: 50% 90%; animation: flicker 1.6s ease-in-out infinite; }
+.streak.cold .flame { filter: grayscale(1) opacity(.5); animation: none; }
+.streak.hot { background: linear-gradient(135deg, #3b1d0a, var(--card) 70%); }
+.streak.legend { background: linear-gradient(135deg, #4c1d05, #3b0764 90%); }
+.streak.hot .flame, .streak.legend .flame { filter: drop-shadow(0 0 12px #f97316); }
+@keyframes flicker { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08, 1.12) rotate(2deg); } }
+
+/* Minuteur : 5 dernières secondes */
+.timer.final { border-color: var(--sc); animation: timerPulse 1s ease-in-out infinite; }
+.timer.final .timer-time { color: var(--sc); }
+@keyframes timerPulse { 0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(0,0,0,.5); } 50% { transform: scale(1.03); box-shadow: 0 0 0 6px color-mix(in srgb, var(--sc) 30%, transparent), 0 10px 30px rgba(0,0,0,.5); } }
+.timer.ended { animation: bounce .5s; }
+
+/* Onglets */
+.tabs button { transition: transform .15s, color .2s; }
+.tabs button:active { transform: scale(.9); }
+.tabs button.active span { display: inline-block; animation: bounce .4s cubic-bezier(.2,1.6,.4,1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

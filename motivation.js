@@ -63,6 +63,7 @@ function checkRecord(session, ex, set) {
   if (betterSet(ex, set, prev.set)) {
     toast(`🏆 <b>Nouveau record !</b><br>${ex.name} : ${setLabel(ex, set)}<br><span>Avant : ${setLabel(ex, prev.set)}</span>`, 3800);
     if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+    trophyFx();
   }
 }
 
@@ -113,19 +114,23 @@ function renderSummary(s) {
   $view.innerHTML = `
     <div class="hero" style="--c:${c}"><div class="hero-top"><div class="hero-letter">${s.type}</div><div><div class="hero-title">${msg}</div><div class="hero-text">${PROGRAM[s.type].name} terminée</div></div></div></div>
     <div class="stats">
-      <div class="stat"><b>${st.dur != null ? st.dur : '–'}</b><span>minutes</span></div>
-      <div class="stat"><b>${fmtInt(st.volume)}</b><span>kg soulevés</span></div>
-      <div class="stat"><b>${st.sets}</b><span>séries</span></div>
+      <div class="stat"><b ${st.dur != null ? `data-count="${st.dur}"` : ''}>${st.dur != null ? 0 : '–'}</b><span>minutes</span></div>
+      <div class="stat"><b data-count="${st.volume}">0</b><span>kg soulevés</span></div>
+      <div class="stat"><b data-count="${st.sets}">0</b><span>séries</span></div>
     </div>
     ${cmp}
+    ${streakCard()}
     <h2>Records battus</h2>
     ${recs.length ? `<div class="card">${recs.map((r) => `<div class="rec-row"><span>🏆</span><div><b>${r.ex.name}</b><div class="muted">${setLabel(r.ex, r.cur)} · avant ${setLabel(r.ex, r.prev)}</div></div></div>`).join('')}</div>`
       : '<p class="muted">Pas de record cette fois. Ils viendront en ajoutant un peu de poids ou une rep !</p>'}
     <div style="height:14px"></div>
     <button class="btn block big" id="summaryDone">Super, retour à l’accueil</button>`;
+  countUp($view);
+  if (!celebrated.has(s.id)) { celebrated.add(s.id); setTimeout(() => confetti({ colors: [c, c, '#ffffff', '#facc15'] }), 250); }
   document.getElementById('summaryDone').addEventListener('click', () => { summaryId = null; tab = 'today'; render(); });
 }
 let summaryId = null;
+const celebrated = new Set();
 
 /* ---------- Notifications de rappel ---------- */
 // L'app crée ses propres clés et l'abonnement du téléphone, puis donne un code à coller

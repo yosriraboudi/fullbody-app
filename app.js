@@ -89,6 +89,8 @@ const colorOf = (type) => SESSION_COLOR[type] || '#22c55e';
 document.getElementById('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
+  const order = ['today', 'exercises', 'history', 'progress', 'settings'];
+  navDir = order.indexOf(b.dataset.tab) >= order.indexOf(tab) ? 'slide-l' : 'slide-r';
   tab = b.dataset.tab;
   openSessionId = null;
   summaryId = null;
@@ -98,23 +100,26 @@ $back.addEventListener('click', () => { openSessionId = null; render(); });
 
 function setAccent(color) { document.documentElement.style.setProperty('--sc', color); }
 
+let navDir = null;
 function render() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !openSessionId));
   $back.classList.toggle('hidden', !openSessionId);
   const w = weekIndex(today());
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
   setAccent('#22c55e');
-  if (summaryId) { const ss = data.sessions.find((x) => x.id === summaryId); if (ss) { renderSummary(ss); window.scrollTo(0, 0); return; } summaryId = null; }
-  if (openSessionId) { renderSession(); return; }
+  const dir = navDir; navDir = null;
+  if (summaryId) { const ss = data.sessions.find((x) => x.id === summaryId); if (ss) { renderSummary(ss); window.scrollTo(0, 0); animateIn($view); return; } summaryId = null; }
+  if (openSessionId) { renderSession(); animateIn($view); return; }
   ({ today: renderToday, exercises: renderExercises, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
   window.scrollTo(0, 0);
+  animateIn($view, dir);
 }
 
 /* ---------- Aujourd'hui ---------- */
 function ring(value, max, color, label, sub) {
   const r = 42, c = 2 * Math.PI * r, p = Math.min(1, value / max);
   return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" stroke="#273449" stroke-width="10" fill="none"/>
-    <circle cx="50" cy="50" r="${r}" stroke="${color}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 50 50)"/>
+    <circle cx="50" cy="50" r="${r}" stroke="${color}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" style="--c0:${c};--c1:${c * (1 - p)}" class="ring-arc" transform="rotate(-90 50 50)"/>
     <text x="50" y="50" text-anchor="middle" class="ring-big">${label}</text><text x="50" y="66" text-anchor="middle" class="ring-small">${sub}</text></svg>`;
 }
 
@@ -171,6 +176,8 @@ function renderToday() {
       }).join('')}</div>
       <div class="cheer">${CHEERS[(parseDate(t).getDate()) % CHEERS.length]}</div></div></div>`;
 
+  html += streakCard();
+
   // 12 semaines
   const total = finished().length;
   html += `<div class="card"><div class="row-between"><div class="week-title">Les 12 semaines</div><div class="muted">${total}/${PROGRAM_WEEKS * 3}</div></div>
@@ -187,7 +194,7 @@ function renderToday() {
     html += `<div class="section-title">Faire une autre séance</div><div class="btn-row">` +
       Object.keys(PROGRAM).map((k) => `<button class="btn pick" style="--c:${colorOf(k)}" data-start="${k}">Séance ${k}</button>`).join('') + `</div>`;
   }
-  $view.innerHTML = motivationBanners() + html;
+  $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
 }
 
@@ -328,6 +335,9 @@ $view.addEventListener('click', (e) => {
       const y = window.scrollY;
       renderSession();
       window.scrollTo(0, y);
+      const nb = $view.querySelector(`[data-check="${ex.id}"][data-set="${j}"]`);
+      if (nb) nb.classList.add('burst');
+      else { const card = $view.querySelector(`[data-toggle="${ex.id}"]`); if (card) card.classList.add('just-done'); }
       if (navigator.vibrate) navigator.vibrate(30);
       if (!s.finished) startTimer(chk.dataset.big === '1' ? 90 : 60);
     } else {
@@ -374,13 +384,23 @@ const $timer = document.getElementById('timer');
 const $timerTime = document.getElementById('timerTime');
 const $timerArc = document.getElementById('timerArc');
 const ARC = 2 * Math.PI * 20;
-let timerEnd = 0, timerTotal = 1, timerInt = null, beeped = false;
+let timerEnd = 0, timerTotal = 1, timerInt = null, beeped = false, lastTick = null;
+let audioCtx = null;
+function beep(freq, dur, vol, at = 0) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + at;
+    o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* pas de son disponible */ }
+}
 
 function startTimer(sec) {
   timerEnd = Date.now() + sec * 1000;
   timerTotal = sec * 1000;
-  beeped = false;
-  $timer.classList.remove('hidden', 'ended');
+  beeped = false; lastTick = null;
+  $timer.classList.remove('hidden', 'ended', 'final');
   clearInterval(timerInt);
   tickTimer();
   timerInt = setInterval(tickTimer, 200);
@@ -392,24 +412,19 @@ function tickTimer() {
   $timerArc.style.strokeDashoffset = ARC * (1 - Math.max(0, ms) / timerTotal);
   if (ms <= 0) {
     $timerTime.textContent = 'C’est reparti !';
+    $timer.classList.remove('final');
     $timer.classList.add('ended');
     if (!beeped) { beeped = true; alertEnd(); }
     if (ms < -20000) stopTimer();
     return;
   }
   $timerTime.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+  $timer.classList.toggle('final', left <= 5);
+  if (left <= 3 && left !== lastTick) { lastTick = left; beep(660, 0.08, 0.15); }
 }
 function alertEnd() {
   if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.35].forEach((t) => {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
-      g.gain.setValueAtTime(0.3, ctx.currentTime + t);
-      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
-    });
-  } catch (e) { /* pas de son disponible */ }
+  beep(880, 0.22, 0.3); beep(1175, 0.3, 0.3, 0.25);
 }
 document.getElementById('timerPlus').addEventListener('click', () => {
   if (timerEnd < Date.now()) timerEnd = Date.now();
