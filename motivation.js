@@ -158,7 +158,7 @@ function remindersCard() {
   const p = data.push;
   const on = p && 'Notification' in window && Notification.permission === 'granted';
   return `<div class="card"><h3>🔔 Notifications de rappel</h3>
-    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 8h</b> et un autre <b>vers 19h15</b>, avant ta séance de 20h. Elles peuvent arriver avec quelques minutes de retard.</p>
+    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 8h</b> et un autre <b>à 19h30</b>, 30 minutes avant ta séance de 20h.</p>
     ${!on ? `<button class="btn block" id="pushOn">Activer les notifications</button>` : `
       <div class="ok-line">✓ Notifications activées sur ce téléphone</div>
       <div class="sheet-h">Dernière étape (une seule fois)</div>
