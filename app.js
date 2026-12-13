@@ -184,18 +184,6 @@ function renderToday() {
 
   html += streakCard();
 
-  // 12 semaines
-  const total = finished().length;
-  html += `<div class="card"><div class="row-between"><div class="week-title">Les 12 semaines</div><div class="muted">${total}/${PROGRAM_WEEKS * 3}</div></div>
-    <div class="bar"><div style="width:${Math.min(100, (total / (PROGRAM_WEEKS * 3)) * 100)}%"></div></div><div class="weekgrid">`;
-  const cw = weekIndex(t);
-  for (let w = 1; w <= PROGRAM_WEEKS; w++) {
-    const ws = addDays(data.startDate, (w - 1) * 7);
-    const types = finished().filter((s) => s.date >= ws && s.date <= addDays(ws, 6)).map((s) => s.type);
-    html += `<div class="weekcol">${[0, 1, 2].map((i) => `<div class="dot" ${types[i] ? `style="background:${colorOf(types[i])}"` : ''}></div>`).join('')}<div class="weeknum ${w === cw ? 'current' : ''}">${w}</div></div>`;
-  }
-  html += `</div></div>`;
-
   $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
 }
@@ -471,6 +459,23 @@ function lineChart(points, unit) {
   </svg><div class="muted">Dernier : <b style="color:#f1f5f9">${fmtNum(points[points.length - 1].y)} ${unit}</b> · Meilleur : <b style="color:#f1f5f9">${fmtNum(Math.max(...ys))} ${unit}</b></div>`;
 }
 
+function twelveWeeksCard() {
+  const t = today();
+  let html = '';
+  const total = finished().length;
+  html += `<div class="card"><div class="row-between"><div class="week-title">Les 12 semaines</div><div class="muted">${total}/${PROGRAM_WEEKS * 3}</div></div>
+    <div class="bar"><div style="width:${Math.min(100, (total / (PROGRAM_WEEKS * 3)) * 100)}%"></div></div><div class="weekgrid">`;
+  const cw = weekIndex(t);
+  for (let w = 1; w <= PROGRAM_WEEKS; w++) {
+    const ws = addDays(data.startDate, (w - 1) * 7);
+    const types = finished().filter((s) => s.date >= ws && s.date <= addDays(ws, 6)).map((s) => s.type);
+    html += `<div class="weekcol">${[0, 1, 2].map((i) => `<div class="dot" ${types[i] ? `style="background:${colorOf(types[i])}"` : ''}></div>`).join('')}<div class="weeknum ${w === cw ? 'current' : ''}">${w}</div></div>`;
+  }
+  html += `</div></div>`;
+
+  return html;
+}
+
 function renderProgress() {
   $title.textContent = 'Progrès';
   const t = today();
@@ -485,6 +490,7 @@ function renderProgress() {
     <div class="stat"><b>${weeksDone.size}</b><span>semaines actives</span></div>
     <div class="stat"><b>${lastBody && firstBody && lastBody !== firstBody ? (lastBody.weight - firstBody.weight > 0 ? '+' : '') + fmtNum(+(lastBody.weight - firstBody.weight).toFixed(1)) : '–'}</b><span>kg depuis le début</span></div>
   </div>`;
+  html += twelveWeeksCard();
 
   // Exercices
   const ex = findEx(chartEx);
