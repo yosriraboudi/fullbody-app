@@ -1,0 +1,43 @@
+name: Rappels de séance
+
+on:
+  schedule:
+    # Heures en UTC (Tunisie = UTC+1). GitHub peut lancer avec quelques minutes de retard.
+    - cron: '0 7 * * 1,3,5'    # 8h00 : rappel du matin
+    - cron: '10 18 * * 1,3,5'  # 19h10 : rappel avant la séance de 20h
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'test, morning ou evening'
+        default: 'test'
+
+permissions:
+  contents: write
+
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer web-push
+        run: npm install --prefix push --no-audit --no-fund
+      - name: Envoyer la notification
+        env:
+          PUSH_CONFIG: ${{ secrets.PUSH_CONFIG }}
+          KIND: ${{ github.event_name == 'workflow_dispatch' && inputs.kind || (github.event.schedule == '0 7 * * 1,3,5' && 'morning' || 'evening') }}
+        run: node push/send.mjs
+      # GitHub coupe les tâches programmées après 60 jours sans activité :
+      # le premier lundi de chaque mois, on note la date pour garder le dépôt actif.
+      - name: Garder les rappels actifs
+        if: github.event.schedule == '0 7 * * 1,3,5'
+        run: |
+          if [ "$(date +%u)" = "1" ] && [ "$(date +%d)" -le 7 ]; then
+            date -u +%F > .github/derniere-activite
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/derniere-activite
+            git commit -m "Garde les rappels actifs" && git push || true
+          fi

@@ -127,43 +127,63 @@ function renderSummary(s) {
 }
 let summaryId = null;
 
-/* ---------- Rappels (Google Agenda) ---------- */
-function reminderSettings() { return { session: '20:00', morning: '08:00', ...(data.reminders || {}) }; }
-function nextProgramMonday() {
-  const t = today();
-  const base = data.startDate > t ? data.startDate : t;
-  return mondayOf(base) < base ? addDays(mondayOf(base), 7) : mondayOf(base);
+/* ---------- Notifications de rappel ---------- */
+// L'app crée ses propres clés et l'abonnement du téléphone, puis donne un code à coller
+// une seule fois dans les secrets GitHub (PUSH_CONFIG). La tâche GitHub envoie ensuite les rappels.
+const REPO_URL = 'https://github.com/yosriraboudi/fullbody-app';
+function reminderSettings() { return { session: '20:00', morning: '08:00' }; }
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function enableNotifications() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    alert('Ce navigateur ne gère pas les notifications. Ouvre l’app installée depuis Chrome.'); return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { alert('Notifications refusées. Autorise-les dans les réglages du téléphone pour cette app.'); return; }
+  const reg = await navigator.serviceWorker.ready;
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pub = await crypto.subtle.exportKey('raw', kp.publicKey);
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const old = await reg.pushManager.getSubscription();
+  if (old) await old.unsubscribe();
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: new Uint8Array(pub) });
+  const cfg = { subscription: sub.toJSON(), publicKey: b64url(pub), privateKey: jwk.d };
+  data.push = { code: btoa(JSON.stringify(cfg)), date: today() };
+  save();
+  reg.showNotification('Full Body 💪', { body: 'Voici à quoi ressembleront tes rappels.', icon: 'icons/icon-192.png' });
+  renderSettings();
 }
-function gcalLink(title, details, hhmm, minutes) {
-  const day = nextProgramMonday().replace(/-/g, '');
-  const [h, m] = hhmm.split(':').map(Number);
-  const end = new Date(2000, 0, 1, h, m + minutes);
-  const t1 = `${day}T${pad(h)}${pad(m)}00`, t2 = `${day}T${pad(end.getHours())}${pad(end.getMinutes())}00`;
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Tunis';
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: title, details, dates: `${t1}/${t2}`, recur: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR', ctz: tz });
-  return `https://calendar.google.com/calendar/render?${q.toString()}`;
-}
+
 function remindersCard() {
-  const r = reminderSettings();
-  const appUrl = location.origin + location.pathname;
-  return `<div class="card"><h3>⏰ Rappels des séances</h3>
-    <p class="muted">L’app ne peut pas t’envoyer de notification quand elle est fermée. On crée donc les rappels dans <b>Google Agenda</b>, qui te préviendra lundi, mercredi et vendredi.</p>
-    <div class="grid2"><div><label class="lbl">Heure de la séance</label><input class="inp" type="time" id="remSession" value="${r.session}"></div>
-    <div><label class="lbl">Rappel du matin</label><input class="inp" type="time" id="remMorning" value="${r.morning}"></div></div>
-    <div style="height:12px"></div>
-    <a class="btn block" target="_blank" rel="noopener" href="${gcalLink('🏋️ Séance Full Body', 'Ouvre l’app : ' + appUrl, r.session, 60)}">1. Ajouter la séance de ${r.session.replace(':', 'h')}</a>
-    <p class="muted">Dans Google Agenda, vérifie que la notification est réglée sur <b>30 minutes avant</b>, puis enregistre.</p>
-    <a class="btn block ghost" target="_blank" rel="noopener" href="${gcalLink('💪 Séance ce soir à ' + r.session.replace(':', 'h'), 'Prépare ton sac ! ' + appUrl, r.morning, 15)}">2. Ajouter le rappel de ${r.morning.replace(':', 'h')}</a>
-    <p class="muted">Pour celui-ci, choisis la notification <b>au moment de l’événement</b>.</p></div>`;
+  const p = data.push;
+  const on = p && 'Notification' in window && Notification.permission === 'granted';
+  return `<div class="card"><h3>🔔 Notifications de rappel</h3>
+    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 8h</b> et un autre <b>vers 19h15</b>, avant ta séance de 20h. Elles peuvent arriver avec quelques minutes de retard.</p>
+    ${!on ? `<button class="btn block" id="pushOn">Activer les notifications</button>` : `
+      <div class="ok-line">✓ Notifications activées sur ce téléphone</div>
+      <div class="sheet-h">Dernière étape (une seule fois)</div>
+      <ol class="steps">
+        <li>Appuie sur <b>Copier le code</b>.</li>
+        <li>Ouvre <a href="${REPO_URL}/settings/secrets/actions/new" target="_blank" rel="noopener">la page des secrets GitHub</a>.</li>
+        <li>Dans <b>Name</b>, écris <code>PUSH_CONFIG</code>. Dans <b>Secret</b>, colle le code. Appuie sur <b>Add secret</b>.</li>
+        <li>Pour tester : ouvre <a href="${REPO_URL}/actions/workflows/rappels.yml" target="_blank" rel="noopener">la tâche « Rappels de séance »</a>, puis <b>Run workflow</b>. Tu dois recevoir une notification.</li>
+      </ol>
+      <textarea class="inp code" id="pushCode" readonly>${p.code}</textarea>
+      <div style="height:8px"></div>
+      <div class="btn-row"><button class="btn" id="pushCopy">Copier le code</button><button class="btn ghost" id="pushOn">Recréer</button></div>
+      <p class="muted">Ce code est personnel : ne le partage pas. « Recréer » génère un nouveau code (à recoller dans GitHub).</p>`}
+  </div>`;
 }
 function bindReminders() {
-  ['remSession', 'remMorning'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.addEventListener('change', () => {
-      data.reminders = { ...reminderSettings(), [id === 'remSession' ? 'session' : 'morning']: el.value };
-      save();
-      renderSettings();
-    });
+  const on = document.getElementById('pushOn');
+  if (on) on.addEventListener('click', () => {
+    if (data.push && !confirm('Créer un nouveau code ? Il faudra le recoller dans GitHub.')) return;
+    enableNotifications().catch((e) => alert('Impossible d’activer les notifications : ' + e.message));
+  });
+  const cp = document.getElementById('pushCopy');
+  if (cp) cp.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(data.push.code); toast('📋 Code copié !'); }
+    catch (e) { const t = document.getElementById('pushCode'); t.select(); document.execCommand('copy'); toast('📋 Code copié !'); }
   });
 }
 
@@ -182,7 +202,8 @@ function restoreFromBackup() {
   try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); return b && b.data && Array.isArray(b.data.sessions) ? b.data : null; } catch (e) { return null; }
 }
 async function exportData() {
-  const json = JSON.stringify(data, null, 2);
+  const { push, ...rest } = data;
+  const json = JSON.stringify(rest, null, 2);
   const name = `fullbody-sauvegarde-${today()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   let shared = false;

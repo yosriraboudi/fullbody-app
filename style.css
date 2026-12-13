@@ -179,7 +179,7 @@ p { margin: 6px 0; }
 .details { margin-top: 10px; font-size: 14px; }
 .details div { padding: 5px 0; border-top: 1px solid var(--line); }
 label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-input.inp, select.inp { width: 100%; background: var(--bg); color: var(--text); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; font-size: 16px; }
+input.inp, select.inp, textarea.inp { width: 100%; background: var(--bg); color: var(--text); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; font-size: 16px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .chart { width: 100%; height: 180px; margin-top: 10px; }
 .chart text { fill: var(--muted); font-size: 10px; }
@@ -213,3 +213,7 @@ label.btn { cursor: pointer; }
 figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; text-transform: capitalize; }
 .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .photo-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; }
+.ok-line { background: #14532d; color: #bbf7d0; border-radius: 12px; padding: 10px 12px; font-weight: 700; font-size: 14px; margin-top: 10px; }
+textarea.code { font-family: ui-monospace, monospace; font-size: 11px; height: 90px; resize: none; word-break: break-all; }
+.steps a { color: var(--sc); }
+code { background: var(--card2); padding: 2px 6px; border-radius: 6px; }
