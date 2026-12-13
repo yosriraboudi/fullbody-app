@@ -163,6 +163,12 @@ function renderToday() {
     html += `<div class="card center"><div class="big-emoji">😴</div><h3>Jour de repos</h3><p class="muted">Prochaine séance : <b style="color:${colorOf(nt)}">${PROGRAM[nt].name}</b>, ${fmtDate(n)}.</p></div>`;
   }
 
+  // Choix rapide d'une séance, juste sous la carte principale
+  if (!cur) {
+    html += `<div class="section-title">${plannedType || missed ? 'Ou choisis une autre séance' : 'Choisir une séance'}</div><div class="pick-row">` +
+      Object.keys(PROGRAM).map((k) => `<button class="pick-card" style="--c:${colorOf(k)}" data-start="${k}"><b>${k}</b><span>Séance ${k}</span><small>${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</small></button>`).join('') + `</div>`;
+  }
+
   // Semaine en cours
   const mon = mondayOf(t);
   const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
@@ -190,10 +196,6 @@ function renderToday() {
   }
   html += `</div></div>`;
 
-  if (!cur) {
-    html += `<div class="section-title">Faire une autre séance</div><div class="btn-row">` +
-      Object.keys(PROGRAM).map((k) => `<button class="btn pick" style="--c:${colorOf(k)}" data-start="${k}">Séance ${k}</button>`).join('') + `</div>`;
-  }
   $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
 }
