@@ -553,7 +553,12 @@ function renderSettings() {
 }
 
 /* ---------- Démarrage ---------- */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then((reg) => reg && reg.update()).catch(() => {});
+  // Quand une nouvelle version est installée, on recharge une fois pour l'utiliser.
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 window.addEventListener('load', () => setTimeout(prefetchGifs, 1500));
 window.addEventListener('online', prefetchGifs);
