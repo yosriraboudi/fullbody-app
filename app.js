@@ -8,11 +8,13 @@ function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (d && Array.isArray(d.sessions)) return { startDate: DEFAULT_START, body: [], ...d };
-  } catch (e) { /* données illisibles : on repart de zéro */ }
+  } catch (e) { /* données illisibles : on essaie la copie de secours */ }
+  const b = restoreFromBackup();
+  if (b) return { startDate: DEFAULT_START, body: [], ...b };
   return { startDate: DEFAULT_START, sessions: [], body: [] };
 }
 let data = load();
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backupSnapshot(); }
 
 /* ---------- Dates ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -89,6 +91,7 @@ document.getElementById('tabs').addEventListener('click', (e) => {
   if (!b) return;
   tab = b.dataset.tab;
   openSessionId = null;
+  summaryId = null;
   render();
 });
 $back.addEventListener('click', () => { openSessionId = null; render(); });
@@ -101,6 +104,7 @@ function render() {
   const w = weekIndex(today());
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
   setAccent('#22c55e');
+  if (summaryId) { const ss = data.sessions.find((x) => x.id === summaryId); if (ss) { renderSummary(ss); window.scrollTo(0, 0); return; } summaryId = null; }
   if (openSessionId) { renderSession(); return; }
   ({ today: renderToday, exercises: renderExercises, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
   window.scrollTo(0, 0);
@@ -183,7 +187,8 @@ function renderToday() {
     html += `<div class="section-title">Faire une autre séance</div><div class="btn-row">` +
       Object.keys(PROGRAM).map((k) => `<button class="btn pick" style="--c:${colorOf(k)}" data-start="${k}">Séance ${k}</button>`).join('') + `</div>`;
   }
-  $view.innerHTML = html;
+  $view.innerHTML = motivationBanners() + html;
+  bindBanners();
 }
 
 $view.addEventListener('click', (e) => {
@@ -319,6 +324,7 @@ $view.addEventListener('click', (e) => {
       }
       r.done = true;
       save();
+      checkRecord(s, ex, r);
       const y = window.scrollY;
       renderSession();
       window.scrollTo(0, y);
@@ -341,7 +347,7 @@ $view.addEventListener('click', (e) => {
     save();
     stopTimer();
     openSessionId = null;
-    tab = 'today';
+    summaryId = s.id;
     render();
     return;
   }
@@ -421,7 +427,7 @@ function renderHistory() {
     const nSets = prog.exercises.reduce((n, ex) => n + s.ex[ex.id].filter((r) => r.done).length, 0);
     const dur = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
     return `<div class="card"><div class="list-item">
-        <div><h3>${prog.name}</h3><div class="muted">${fmtDate(s.date)} · S${Math.max(1, weekIndex(s.date))} · ${nSets} séries${dur && dur < 300 ? ` · ${dur} min` : ''}</div></div>
+        <div><h3>${prog.name}</h3><div class="muted">${fmtDate(s.date)} · S${Math.max(1, weekIndex(s.date))} · ${nSets} séries${dur && dur < 300 ? ` · ${dur} min` : ''}${sessionStats(s).volume ? ` · ${fmtInt(sessionStats(s).volume)} kg` : ''}${sessionRecords(s).length ? ` · 🏆 ${sessionRecords(s).length}` : ''}</div></div>
         <button class="btn small ghost" data-open="${s.id}">Voir</button></div>
       <div class="details">${prog.exercises.filter((ex) => s.ex[ex.id].some((r) => r.done)).map((ex) => `<div>${ex.name} : <span class="muted">${setsText(ex, s.ex[ex.id])}</span></div>`).join('')}</div>
     </div>`;
@@ -474,6 +480,13 @@ function renderProgress() {
     <select class="inp" id="exSelect">${Object.keys(PROGRAM).map((k) => `<optgroup label="${PROGRAM[k].name}">${PROGRAM[k].exercises.map((e) => `<option value="${e.id}" ${e.id === chartEx ? 'selected' : ''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>
     ${lineChart(pts, ex.load ? 'kg' : unitLabel(ex))}</div>`;
 
+  // Records personnels
+  const recs = allRecords();
+  html += `<h2>Records personnels 🏆</h2><div class="card">${recs.length ? Object.keys(PROGRAM).map((k) => {
+    const l = recs.filter((r) => r.type === k);
+    return l.length ? `<div class="rec-group" style="color:${colorOf(k)}">Séance ${k}</div>` + l.map((r) => `<div class="list-item rec-line"><span>${r.ex.name}</span><span><b>${setLabel(r.ex, r.best)}</b> <span class="muted">${fmtShort(r.date)}</span></span></div>`).join('') : '';
+  }).join('') : '<p class="muted">Tes records apparaîtront après ta première séance.</p>'}</div>`;
+
   // Poids de corps
   const todayBody = data.body.find((b) => b.date === t) || {};
   html += `<h2>Poids de corps</h2><div class="card">
@@ -487,7 +500,11 @@ function renderProgress() {
     ${body.some((b) => b.waist) ? '<label class="lbl">Tour de taille</label>' + lineChart(body.filter((b) => b.waist).map((b) => ({ d: b.date, y: b.waist })), 'cm') : ''}
     ${body.length ? `<div class="details">${body.slice().reverse().slice(0, 8).map((b) => `<div class="list-item"><span>${fmtShort(b.date)} : ${fmtNum(b.weight)} kg${b.waist ? ` · ${fmtNum(b.waist)} cm` : ''}</span><button class="btn small ghost" data-delbody="${b.date}">✕</button></div>`).join('')}</div>` : ''}
   </div>`;
+
+  // Photos de progression
+  html += `<h2>Photos de progression</h2><div class="card" id="photosBox"><p class="muted">Chargement…</p></div>`;
   $view.innerHTML = html;
+  renderPhotos();
 
   document.getElementById('exSelect').addEventListener('change', (e) => { chartEx = e.target.value; renderProgress(); });
   document.getElementById('saveBody').addEventListener('click', () => {
@@ -514,22 +531,17 @@ function renderSettings() {
       <p class="muted">Sert à compter les 12 semaines.</p>
       <input class="inp" type="date" id="startDate" value="${data.startDate}"></div>
     <div class="card"><h3>Sauvegarde</h3>
-      <p class="muted">Tes données sont enregistrées uniquement sur ce téléphone. Exporte-les de temps en temps (par exemple chaque semaine) et garde le fichier dans Google Drive.</p>
+      <p class="muted">Tes données sont sur ce téléphone, avec une copie de secours automatique dans l’app. Chaque semaine, l’accueil te propose d’envoyer une sauvegarde sur Google Drive (sans les photos).${data.lastExport ? ` Dernière sauvegarde : ${fmtDate(data.lastExport)}.` : ''}</p>
       <div class="btn-row"><button class="btn ghost" id="exportBtn">Exporter</button><button class="btn ghost" id="importBtn">Importer</button></div>
       <input type="file" id="importFile" accept="application/json,.json" class="hidden"></div>
+    ${remindersCard()}
     <div class="card"><h3>Rappel du programme</h3>
       <p class="muted">Lundi : séance A · Mercredi : séance B · Vendredi : séance C. Séance ratée : fais-la le lendemain, jamais deux ratées de suite. Repos : 90–120 s sur les gros exercices, 60 s sur les petits. Haut de la fourchette sur les 3 séries : +1–2,5 kg (haut du corps) ou +2,5–5 kg (jambes).</p></div>
     <button class="btn block danger" id="resetBtn">Tout effacer</button>`;
 
   document.getElementById('startDate').addEventListener('change', (e) => { if (e.target.value) { data.startDate = e.target.value; save(); render(); } });
-  document.getElementById('exportBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `fullbody-sauvegarde-${today()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+  document.getElementById('exportBtn').addEventListener('click', exportData);
+  bindReminders();
   document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
   document.getElementById('importFile').addEventListener('change', async (e) => {
     const f = e.target.files[0];
