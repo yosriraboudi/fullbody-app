@@ -138,6 +138,6 @@ function greeting() {
   if (!el) return;
   if (REDUCED || sessionStorage.getItem('fb-splash')) { el.remove(); return; }
   sessionStorage.setItem('fb-splash', '1');
-  setTimeout(() => el.classList.add('out'), 1100);
-  setTimeout(() => el.remove(), 1600);
+  setTimeout(() => el.classList.add('out'), 1700);
+  setTimeout(() => el.remove(), 2200);
 })();

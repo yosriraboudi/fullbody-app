@@ -226,13 +226,21 @@ code { background: var(--card2); padding: 2px 6px; border-radius: 6px; }
 main.slide-l { animation: slideL .3s ease-out; }
 main.slide-r { animation: slideR .3s ease-out; }
 
-/* Écran de démarrage */
-#splash { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 40%, #1e1b4b, var(--bg) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: opacity .45s, transform .45s; }
-#splash img { width: 112px; height: 112px; border-radius: 30px; box-shadow: 0 20px 60px rgba(167,139,250,.45); animation: splashIcon 1s cubic-bezier(.2,1.5,.4,1) both; }
-.splash-name { margin-top: 16px; font-size: 28px; font-weight: 900; letter-spacing: -.5px; animation: enterUp .5s .35s both; }
-.splash-sub { color: var(--muted); animation: enterUp .5s .5s both; }
-#splash.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
-@keyframes splashIcon { 0% { transform: scale(.3) rotate(-35deg); opacity: 0; } 60% { transform: scale(1.08) rotate(6deg); opacity: 1; } 100% { transform: none; } }
+/* Écran de démarrage : reprend le cercle affiché par Android puis se transforme */
+#splash { position: fixed; inset: 0; z-index: 50; background: #0b1120; transition: opacity .45s, transform .45s; }
+#splash::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 44%, #2e2a6b, transparent 60%); opacity: 0; animation: fadeIn .8s .25s forwards; }
+#splash img { position: absolute; left: 50%; top: 50%; width: 61vw; height: 61vw; border-radius: 50%; transform: translate(-50%, -50%); animation: splashMorph .9s .15s cubic-bezier(.5,0,.2,1) forwards; }
+.splash-name, .splash-sub { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; }
+.splash-name { top: calc(50% + 40px); font-size: 30px; font-weight: 900; letter-spacing: -.5px; animation: enterUp .5s .7s forwards; }
+.splash-sub { top: calc(50% + 84px); color: var(--muted); animation: enterUp .5s .85s forwards; }
+#splash.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
+@keyframes splashMorph {
+  0% { width: 61vw; height: 61vw; border-radius: 50%; transform: translate(-50%, -50%); }
+  70% { width: 104px; height: 104px; border-radius: 28px; transform: translate(-50%, -112%) rotate(-6deg); box-shadow: 0 20px 60px rgba(167,139,250,.5); }
+  100% { width: 112px; height: 112px; border-radius: 30px; transform: translate(-50%, -105%); box-shadow: 0 20px 60px rgba(167,139,250,.45); }
+}
+@keyframes fadeIn { to { opacity: 1; } }
+.splash-name, .splash-sub { animation-fill-mode: both; }
 
 /* Message d'accueil */
 .greet { margin: 4px 2px 14px; }
