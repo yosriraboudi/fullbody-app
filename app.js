@@ -108,6 +108,7 @@ function render() {
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
   setAccent('#22c55e');
   const dir = navDir; navDir = null;
+  document.body.classList.toggle('home', tab === 'today' && !openSessionId && !summaryId);
   if (summaryId) { const ss = data.sessions.find((x) => x.id === summaryId); if (ss) { renderSummary(ss); window.scrollTo(0, 0); animateIn($view); return; } summaryId = null; }
   if (openSessionId) { renderSession(); animateIn($view); return; }
   ({ today: renderToday, exercises: renderExercises, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();

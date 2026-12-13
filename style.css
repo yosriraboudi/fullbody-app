@@ -306,3 +306,8 @@ main.slide-r { animation: slideR .3s ease-out; }
 .pick-card b { width: 44px; height: 44px; border-radius: 13px; background: var(--c); color: #0b1120; display: grid; place-items: center; font-size: 24px; font-weight: 900; margin-bottom: 4px; }
 .pick-card span { font-weight: 800; font-size: 15px; }
 .pick-card small { color: var(--muted); font-size: 12px; }
+
+/* Accueil : pas d'espace vide en bas, donc pas de défilement si tout tient à l'écran */
+html, body { overscroll-behavior-y: none; }
+body.home main { padding-bottom: 8px; }
+body.home main > :last-child { margin-bottom: 0; }
