@@ -1,5 +1,5 @@
-const CACHE = 'fullbody-v1';
-const FILES = ['./', './index.html', './style.css', './app.js', './program.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'fullbody-v2';
+const FILES = ['./', './index.html', './style.css', './app.js', './program.js', './exinfo.js', './anim.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));

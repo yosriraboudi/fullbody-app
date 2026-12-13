@@ -76,10 +76,12 @@ const setsText = (ex, sets) => sets.filter((r) => r.done).map((r) => (ex.load &&
 /* ---------- Navigation ---------- */
 let tab = 'today';
 let openSessionId = null;
+const expanded = new Set(); // exercices terminés que l'utilisateur a rouverts
 const $view = document.getElementById('view');
 const $title = document.getElementById('title');
 const $subtitle = document.getElementById('subtitle');
 const $back = document.getElementById('backBtn');
+const colorOf = (type) => SESSION_COLOR[type] || '#22c55e';
 
 document.getElementById('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
@@ -90,17 +92,40 @@ document.getElementById('tabs').addEventListener('click', (e) => {
 });
 $back.addEventListener('click', () => { openSessionId = null; render(); });
 
+function setAccent(color) { document.documentElement.style.setProperty('--sc', color); }
+
 function render() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !openSessionId));
   $back.classList.toggle('hidden', !openSessionId);
   const w = weekIndex(today());
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
-  if (openSessionId) return renderSession();
-  ({ today: renderToday, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
+  setAccent('#22c55e');
+  if (openSessionId) { renderSession(); startAnims(); return; }
+  ({ today: renderToday, exercises: renderExercises, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
+  startAnims();
   window.scrollTo(0, 0);
 }
 
 /* ---------- Aujourd'hui ---------- */
+function ring(value, max, color, label, sub) {
+  const r = 42, c = 2 * Math.PI * r, p = Math.min(1, value / max);
+  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" stroke="#273449" stroke-width="10" fill="none"/>
+    <circle cx="50" cy="50" r="${r}" stroke="${color}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 50 50)"/>
+    <text x="50" y="50" text-anchor="middle" class="ring-big">${label}</text><text x="50" y="66" text-anchor="middle" class="ring-small">${sub}</text></svg>`;
+}
+
+const CHEERS = ['Chaque série notée, c’est du progrès.', 'La régularité bat la motivation.', 'Une séance à la fois.', 'Tu construis ton meilleur toi, une rep après l’autre.', 'Pas parfait, mais régulier.'];
+
+function sessionHero(type, title, text, btn) {
+  const c = colorOf(type);
+  const ex = PROGRAM[type].exercises;
+  return `<div class="hero" style="--c:${c}">
+    <div class="hero-top"><div class="hero-letter">${type}</div><div><div class="hero-title">${title}</div><div class="hero-text">${text}</div></div></div>
+    <div class="hero-anims">${ex.slice(0, 4).map((e) => animSVG(e.id, c, 'anim mini')).join('')}</div>
+    <div class="hero-meta">${ex.length} exercices · environ 60 min</div>
+    ${btn}</div>`;
+}
+
 function renderToday() {
   $title.textContent = 'Aujourd’hui';
   const t = today();
@@ -109,86 +134,140 @@ function renderToday() {
   const cur = inProgress();
   let html = '';
 
-  if (cur) {
-    html += `<div class="card highlight"><h3>Séance en cours : ${PROGRAM[cur.type].name}</h3>
-      <p class="muted">Commencée le ${fmtDate(cur.date)}</p>
-      <button class="btn block" data-open="${cur.id}">Reprendre la séance</button></div>`;
-  }
-
-  // Rattrapage : séance prévue hier mais pas faite.
   const y = addDays(t, -1);
   const yType = typeForDate(y);
   const missed = yType && !plannedType && y >= data.startDate && !finished().some((s) => s.date >= y && s.type === yType);
 
-  if (!cur) {
-    if (plannedType && !doneToday.some((s) => s.type === plannedType)) {
-      html += `<div class="card highlight"><h3>${PROGRAM[plannedType].name}</h3>
-        <p class="muted">C’est la séance prévue aujourd’hui (${fmtDate(t)}).</p>
-        <button class="btn block" data-start="${plannedType}">Commencer la séance ${plannedType}</button></div>`;
-    } else if (missed) {
-      html += `<div class="card highlight"><h3>Rattrapage : ${PROGRAM[yType].name}</h3>
-        <p class="muted">Tu n’as pas fait la séance ${yType} hier. Fais-la aujourd’hui : jamais deux séances ratées de suite.</p>
-        <button class="btn block" data-start="${yType}">Commencer la séance ${yType}</button></div>`;
-    } else if (doneToday.length) {
-      html += `<div class="card"><h3>Bravo, séance terminée ✓</h3><p class="muted">${doneToday.map((s) => PROGRAM[s.type].name).join(', ')} faite aujourd’hui. Récupère bien.</p></div>`;
-    } else {
-      let n = t, nt = null;
-      for (let i = 1; i <= 7 && !nt; i++) { n = addDays(t, i); nt = typeForDate(n); }
-      html += `<div class="card"><h3>Jour de repos</h3><p class="muted">Prochaine séance : ${PROGRAM[nt].name}, ${fmtDate(n)}.</p></div>`;
-    }
+  if (cur) {
+    const tot = PROGRAM[cur.type].exercises.length;
+    const dn = PROGRAM[cur.type].exercises.filter((e) => cur.ex[e.id].every((r) => r.done)).length;
+    html += sessionHero(cur.type, `Séance ${cur.type} en cours`, `${dn} exercice(s) sur ${tot} terminés`, `<button class="btn block big" style="--c:${colorOf(cur.type)}" data-open="${cur.id}">Reprendre la séance</button>`);
+  } else if (plannedType && !doneToday.some((s) => s.type === plannedType)) {
+    html += sessionHero(plannedType, PROGRAM[plannedType].name, `Séance prévue aujourd’hui`, `<button class="btn block big" data-start="${plannedType}">Commencer la séance ${plannedType}</button>`);
+  } else if (missed) {
+    html += sessionHero(yType, `Rattrapage : séance ${yType}`, 'Ratée hier : fais-la aujourd’hui, jamais deux de suite.', `<button class="btn block big" data-start="${yType}">Commencer la séance ${yType}</button>`);
+  } else if (doneToday.length) {
+    html += `<div class="card center"><div class="big-emoji">🎉</div><h3>Bravo, séance terminée !</h3><p class="muted">${doneToday.map((s) => PROGRAM[s.type].name).join(', ')} faite aujourd’hui. Récupère bien.</p></div>`;
+  } else {
+    let n = t, nt = null;
+    for (let i = 1; i <= 7 && !nt; i++) { n = addDays(t, i); nt = typeForDate(n); }
+    html += `<div class="card center"><div class="big-emoji">😴</div><h3>Jour de repos</h3><p class="muted">Prochaine séance : <b style="color:${colorOf(nt)}">${PROGRAM[nt].name}</b>, ${fmtDate(n)}.</p></div>`;
   }
 
   // Semaine en cours
   const mon = mondayOf(t);
   const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
-  html += `<h2>Cette semaine</h2><div class="card"><div class="btn-row">` +
-    Object.keys(PROGRAM).map((k) => {
-      const ok = thisWeek.some((s) => s.type === k);
-      return `<div style="flex:1;text-align:center"><div class="badge ${ok ? 'done' : ''}">${ok ? '✓' : '○'} ${k}</div><div class="muted" style="margin-top:4px">${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</div></div>`;
-    }).join('') + `</div></div>`;
+  const nDone = new Set(thisWeek.map((s) => s.type)).size;
+  html += `<div class="card week">
+    ${ring(nDone, 3, '#22c55e', `${nDone}/3`, 'séances')}
+    <div class="week-right"><div class="week-title">Cette semaine</div>
+      <div class="week-days">${Object.keys(PROGRAM).map((k) => {
+        const ok = thisWeek.some((s) => s.type === k);
+        return `<div class="wd ${ok ? 'ok' : ''}" style="--c:${colorOf(k)}"><b>${ok ? '✓' : k}</b><span>${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</span></div>`;
+      }).join('')}</div>
+      <div class="cheer">${CHEERS[(parseDate(t).getDate()) % CHEERS.length]}</div></div></div>`;
 
   // 12 semaines
-  html += `<h2>Les 12 semaines</h2><div class="card"><div class="muted">${finished().length} séance(s) faite(s) sur ${PROGRAM_WEEKS * 3}</div><div class="weekgrid">`;
+  const total = finished().length;
+  html += `<div class="card"><div class="row-between"><div class="week-title">Les 12 semaines</div><div class="muted">${total}/${PROGRAM_WEEKS * 3}</div></div>
+    <div class="bar"><div style="width:${Math.min(100, (total / (PROGRAM_WEEKS * 3)) * 100)}%"></div></div><div class="weekgrid">`;
   const cw = weekIndex(t);
   for (let w = 1; w <= PROGRAM_WEEKS; w++) {
     const ws = addDays(data.startDate, (w - 1) * 7);
-    const count = finished().filter((s) => s.date >= ws && s.date <= addDays(ws, 6)).length;
-    html += `<div class="weekcol">${[0, 1, 2].map((i) => `<div class="dot ${i < count ? 'on' : ''}"></div>`).join('')}<div class="weeknum ${w === cw ? 'current' : ''}">S${w}</div></div>`;
+    const types = finished().filter((s) => s.date >= ws && s.date <= addDays(ws, 6)).map((s) => s.type);
+    html += `<div class="weekcol">${[0, 1, 2].map((i) => `<div class="dot" ${types[i] ? `style="background:${colorOf(types[i])}"` : ''}></div>`).join('')}<div class="weeknum ${w === cw ? 'current' : ''}">${w}</div></div>`;
   }
   html += `</div></div>`;
 
   if (!cur) {
-    html += `<h2>Faire une autre séance</h2><div class="btn-row">` +
-      Object.keys(PROGRAM).map((k) => `<button class="btn ghost" data-start="${k}">Séance ${k}</button>`).join('') + `</div>`;
+    html += `<div class="section-title">Faire une autre séance</div><div class="btn-row">` +
+      Object.keys(PROGRAM).map((k) => `<button class="btn pick" style="--c:${colorOf(k)}" data-start="${k}">Séance ${k}</button>`).join('') + `</div>`;
   }
   $view.innerHTML = html;
 }
 
 $view.addEventListener('click', (e) => {
   const start = e.target.closest('[data-start]');
-  if (start) { const s = newSession(start.dataset.start); openSessionId = s.id; render(); return; }
+  if (start) { const s = newSession(start.dataset.start); openSessionId = s.id; expanded.clear(); render(); return; }
   const open = e.target.closest('[data-open]');
-  if (open) { openSessionId = open.dataset.open; render(); }
+  if (open) { openSessionId = open.dataset.open; expanded.clear(); render(); return; }
+  const info = e.target.closest('[data-info]');
+  if (info) { openSheet(info.dataset.info); return; }
+  const tog = e.target.closest('[data-toggle]');
+  if (tog) { const id = tog.dataset.toggle; expanded.has(id) ? expanded.delete(id) : expanded.add(id); renderSession(); }
 });
+
+/* ---------- Fiche exercice ---------- */
+const $sheet = document.getElementById('sheet');
+function typeOfEx(id) { return Object.keys(PROGRAM).find((k) => PROGRAM[k].exercises.some((e) => e.id === id)); }
+function openSheet(id) {
+  const ex = findEx(id), inf = EX_INFO[id], c = colorOf(typeOfEx(id));
+  $sheet.querySelector('.sheet-body').innerHTML = `
+    <div class="sheet-anim" style="--c:${c}">${animSVG(id, c, 'anim big')}</div>
+    <div class="sheet-name">${ex.name}</div>
+    <div class="chips"><span class="chip" style="--c:${c}">${targetText(ex)}</span><span class="chip">${ex.big ? 'Repos 90–120 s' : 'Repos 60 s'}</span></div>
+    <div class="info-grid"><div><span>💪 Muscles</span><b>${inf.muscles}</b></div><div><span>🏋️ Matériel</span><b>${inf.gear}</b></div></div>
+    <div class="sheet-h">Comment faire</div>
+    <ol class="steps">${inf.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    ${ex.tip ? `<div class="tip-box">💡 Conseil du coach : ${ex.tip}</div>` : ''}
+    <div class="sheet-h">Erreurs à éviter</div>
+    <ul class="errors">${inf.errors.map((s) => `<li>${s}</li>`).join('')}</ul>
+    <a class="btn block video" href="https://www.youtube.com/results?search_query=${encodeURIComponent(inf.video)}" target="_blank" rel="noopener">▶ Voir des vidéos de l’exercice</a>
+    <p class="muted center">Il faut internet pour les vidéos.</p>`;
+  $sheet.classList.remove('hidden');
+  requestAnimationFrame(() => $sheet.classList.add('open'));
+  document.body.classList.add('noscroll');
+}
+function closeSheet() { $sheet.classList.remove('open'); document.body.classList.remove('noscroll'); setTimeout(() => $sheet.classList.add('hidden'), 250); }
+$sheet.addEventListener('click', (e) => { if (e.target === $sheet || e.target.closest('.sheet-close')) closeSheet(); });
+
+/* ---------- Exercices ---------- */
+function renderExercises() {
+  $title.textContent = 'Exercices';
+  $view.innerHTML = `<p class="muted" style="margin-top:0">Touche un exercice pour voir comment le faire.</p>` + Object.keys(PROGRAM).map((k) => {
+    const c = colorOf(k);
+    return `<div class="section-title" style="color:${c}">${PROGRAM[k].name} · ${['', 'lundi', '', 'mercredi', '', 'vendredi'][PROGRAM[k].day]}</div><div class="ex-grid">` +
+      PROGRAM[k].exercises.map((ex) => `<button class="ex-tile" data-info="${ex.id}" style="--c:${c}">${animSVG(ex.id, c, 'anim')}<span>${ex.name}</span></button>`).join('') + '</div>';
+  }).join('');
+}
 
 /* ---------- Séance ---------- */
 function renderSession() {
   const s = data.sessions.find((x) => x.id === openSessionId);
   if (!s) { openSessionId = null; return render(); }
   const prog = PROGRAM[s.type];
+  const c = colorOf(s.type);
+  setAccent(c);
   $title.textContent = prog.name;
   $subtitle.textContent = fmtDate(s.date) + (s.finished ? ' · terminée' : '');
+  const doneEx = prog.exercises.filter((e) => s.ex[e.id].every((r) => r.done)).length;
+  const firstTodo = prog.exercises.findIndex((e) => !s.ex[e.id].every((r) => r.done));
 
-  let html = `<p class="muted" style="margin-top:0">3 séries de travail avec la même charge. Arrête chaque série à 1–2 bonnes reps de l’échec.</p>`;
+  let html = `<div class="progress-sticky"><div class="row-between"><b>${doneEx}/${prog.exercises.length} exercices</b><span class="muted">${s.finished ? 'Terminée' : doneEx === prog.exercises.length ? 'Tout est fait 💪' : 'Arrête à 1–2 reps de l’échec'}</span></div>
+    <div class="bar"><div style="width:${(doneEx / prog.exercises.length) * 100}%"></div></div></div>`;
+
   prog.exercises.forEach((ex, i) => {
     const sets = s.ex[ex.id];
     const last = lastSetsFor(ex.id, s.id);
     const adv = advice(ex, last);
     const complete = sets.every((r) => r.done);
-    html += `<div class="ex-card ${complete ? 'complete' : ''}">
-      <div class="ex-head"><div class="ex-name">${ex.name}</div><div class="ex-target">${targetText(ex)}</div></div>
-      ${i === 0 ? '<div class="warmup">Échauffement : 1–2 séries légères avant de commencer.</div>' : ''}
-      ${ex.tip ? `<div class="tip">💡 ${ex.tip}</div>` : ''}
+    const collapsed = complete && !expanded.has(ex.id);
+    const current = i === firstTodo && !s.finished;
+    if (collapsed) {
+      html += `<div class="ex-card done" data-toggle="${ex.id}"><div class="ex-num ok">✓</div><div class="ex-main"><div class="ex-name">${ex.name}</div><div class="muted">${setsText(ex, sets)}</div></div><div class="chev">▾</div></div>`;
+      return;
+    }
+    html += `<div class="ex-card ${current ? 'current' : ''}">
+      <div class="ex-top">
+        <button class="ex-thumb" data-info="${ex.id}" aria-label="Comment faire">${animSVG(ex.id, c, 'anim')}</button>
+        <div class="ex-main">
+          <div class="ex-name"><span class="ex-num">${i + 1}</span>${ex.name}</div>
+          <div class="ex-target">${targetText(ex)}</div>
+          <button class="link-btn" data-info="${ex.id}">ℹ️ Comment faire</button>
+        </div>
+        ${complete ? `<div class="chev" data-toggle="${ex.id}">▴</div>` : ''}
+      </div>
+      ${i === 0 ? '<div class="warmup">🔥 Échauffement : 1–2 séries légères avant de commencer.</div>' : ''}
       ${last ? `<div class="ex-info">Dernière fois (${fmtShort(last.session.date)}) : <b>${setsText(ex, last.sets)}</b></div>` : ''}
       <div class="advice ${adv.up ? 'up' : ''}">${adv.up ? '⬆️ ' : ''}${adv.text}</div>
       <div class="sets">` +
@@ -196,9 +275,9 @@ function renderSession() {
         const lastR = last && last.sets[j] ? last.sets[j].r : '';
         const wPh = adv.weight != null ? fmtNum(adv.weight) : 'kg';
         const rPh = lastR || `${ex.min}${ex.min !== ex.max ? '–' + ex.max : ''}`;
-        return `<div class="set-row ${ex.load ? '' : 'noload'}">
-          <div class="set-label">Série ${j + 1}</div>
-          ${ex.load ? `<div class="field"><input inputmode="decimal" data-ex="${ex.id}" data-set="${j}" data-k="w" value="${r.w}" placeholder="${wPh}"><span>kg</span></div>` : ''}
+        return `<div class="set-row ${ex.load ? '' : 'noload'} ${r.done ? 'is-done' : ''}">
+          <div class="set-label">${j + 1}</div>
+          ${ex.load ? `<div class="field"><input inputmode="decimal" data-ex="${ex.id}" data-set="${j}" data-k="w" value="${fmtNum(r.w)}" placeholder="${wPh}"><span>kg</span></div>` : ''}
           <div class="field"><input inputmode="numeric" data-ex="${ex.id}" data-set="${j}" data-k="r" value="${r.r}" placeholder="${rPh}"><span>${unitLabel(ex)}</span></div>
           <button class="check ${r.done ? 'on' : ''}" data-check="${ex.id}" data-set="${j}" data-big="${ex.big ? 1 : 0}" aria-label="Série faite">✓</button>
         </div>`;
@@ -207,7 +286,7 @@ function renderSession() {
 
   html += s.finished
     ? `<button class="btn block ghost" id="reopen">Modifier encore</button>`
-    : `<button class="btn block" id="finish">Terminer la séance</button>`;
+    : `<button class="btn block big" id="finish">Terminer la séance</button>`;
   html += `<div style="height:12px"></div><button class="btn block danger" id="delSession">Supprimer cette séance</button>`;
   $view.innerHTML = html;
 }
@@ -228,7 +307,6 @@ $view.addEventListener('click', (e) => {
     const j = +chk.dataset.set;
     const r = s.ex[ex.id][j];
     if (!r.done) {
-      // Champs vides : on reprend les valeurs proposées.
       const row = chk.parentElement;
       const wIn = row.querySelector('input[data-k="w"]');
       const rIn = row.querySelector('input[data-k="r"]');
@@ -236,15 +314,19 @@ $view.addEventListener('click', (e) => {
       if (r.r === '') {
         const p = num(rIn.placeholder);
         if (p != null && !rIn.placeholder.includes('–')) r.r = String(p);
-        else { rIn.focus(); rIn.style.borderColor = 'var(--warn)'; return; }
+        else { rIn.focus(); rIn.classList.add('need'); return; }
       }
       r.done = true;
       save();
+      const y = window.scrollY;
       renderSession();
+      window.scrollTo(0, y);
+      if (navigator.vibrate) navigator.vibrate(30);
       if (!s.finished) startTimer(chk.dataset.big === '1' ? 90 : 60);
     } else {
       r.done = false;
       save();
+      expanded.add(ex.id);
       renderSession();
     }
     return;
@@ -283,24 +365,29 @@ $view.addEventListener('click', (e) => {
 /* ---------- Minuteur de repos ---------- */
 const $timer = document.getElementById('timer');
 const $timerTime = document.getElementById('timerTime');
-let timerEnd = 0, timerInt = null, beeped = false;
+const $timerArc = document.getElementById('timerArc');
+const ARC = 2 * Math.PI * 20;
+let timerEnd = 0, timerTotal = 1, timerInt = null, beeped = false;
 
 function startTimer(sec) {
   timerEnd = Date.now() + sec * 1000;
+  timerTotal = sec * 1000;
   beeped = false;
   $timer.classList.remove('hidden', 'ended');
   clearInterval(timerInt);
   tickTimer();
-  timerInt = setInterval(tickTimer, 250);
+  timerInt = setInterval(tickTimer, 200);
 }
 function stopTimer() { clearInterval(timerInt); $timer.classList.add('hidden'); }
 function tickTimer() {
-  const left = Math.round((timerEnd - Date.now()) / 1000);
-  if (left <= 0) {
+  const ms = timerEnd - Date.now();
+  const left = Math.ceil(ms / 1000);
+  $timerArc.style.strokeDashoffset = ARC * (1 - Math.max(0, ms) / timerTotal);
+  if (ms <= 0) {
     $timerTime.textContent = 'C’est reparti !';
     $timer.classList.add('ended');
     if (!beeped) { beeped = true; alertEnd(); }
-    if (left < -20) stopTimer();
+    if (ms < -20000) stopTimer();
     return;
   }
   $timerTime.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
@@ -319,7 +406,7 @@ function alertEnd() {
 }
 document.getElementById('timerPlus').addEventListener('click', () => {
   if (timerEnd < Date.now()) timerEnd = Date.now();
-  timerEnd += 30000; beeped = false; $timer.classList.remove('ended');
+  timerEnd += 30000; timerTotal += 30000; beeped = false; $timer.classList.remove('ended');
 });
 document.getElementById('timerSkip').addEventListener('click', stopTimer);
 
