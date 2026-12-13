@@ -1,4 +1,4 @@
-const CACHE = 'fullbody-v3';
+const CACHE = 'fullbody-v4';
 const FILES = ['./', './index.html', './style.css', './app.js', './program.js', './exinfo.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'fullbody-gifs').map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -16,8 +16,18 @@ self.addEventListener('activate', (e) => {
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  // Seuls les fichiers de l'app sont gardés hors ligne (pas les GIF externes).
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  // GIF des exercices : on prend la copie gardée sur le téléphone si elle existe.
+  if (url.hostname === 'raw.githubusercontent.com' && url.pathname.endsWith('.gif')) {
+    e.respondWith(
+      caches.open('fullbody-gifs').then((c) => c.match(e.request.url).then((hit) => hit || fetch(e.request.url, { mode: 'cors' }).then((res) => {
+        if (res.ok) c.put(e.request.url, res.clone());
+        return res;
+      })))
+    );
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

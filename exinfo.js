@@ -147,19 +147,33 @@ const EX_INFO = {
   },
 };
 
-// GIF ExerciseDB (version gratuite) pour chaque exercice. On garde seulement l'identifiant ;
-// le GIF est chargé depuis leur serveur quand on a internet.
+// Animations GIF (© Gym visual — https://gymvisual.com/), chargées depuis le jeu de données
+// public hasaneyldrm/exercises-dataset. Elles ne sont pas copiées dans ce dépôt : le téléphone
+// les télécharge et les garde en mémoire pour pouvoir les afficher sans internet.
+const GIF_BASE = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/videos/';
+const GIF_CREDIT = 'Animations © Gym visual — gymvisual.com';
 const EX_GIF = {
-  dev_couche: 'EIeI8Vf', rowing: 'eZyBC3j', fentes: 'RRWFUcw', ext_triceps_nuque: 'kont8Ut',
-  curl: 'NbVPDMW', elev_laterales: 'DsgkuIt', planche: 'VBAWRPG', dead_bug: 'iny3m5y',
-  sdt_roumain: 'wQ2c4XD', dev_epaules: 'znQUdHY', fente_laterale: 'py1HSzx', shrug: 'NJzBsGJ',
-  mollets: 'dPmaUaU', oiseau: '8DiFDVA', releve_genoux: '03lzqwk', planche_laterale: 'RKjH6Lt',
-  farmer: 'qPEzJjA', goblet_squat: 'yn8yg1r', dev_incline: 'ns0SIbU', rowing_appuye: '7vG5o25',
-  ext_triceps_allonge: 'iZop9xO', curl_marteau: 'slDvUAU', crunch_poulie: 'WW95auq', pallof: '9pa4H5m',
+  dev_couche: '0025-EIeI8Vf', rowing: '0027-eZyBC3j', fentes: '0336-RRWFUcw', ext_triceps_nuque: '2188-kont8Ut',
+  curl: '0294-NbVPDMW', elev_laterales: '0334-DsgkuIt', planche: '2135-VBAWRPG', dead_bug: '0276-iny3m5y',
+  sdt_roumain: '0085-wQ2c4XD', dev_epaules: '0405-znQUdHY', fente_laterale: '1410-py1HSzx', shrug: '0406-NJzBsGJ',
+  mollets: '0417-dPmaUaU', oiseau: '0378-8DiFDVA', releve_genoux: '0472-I3tsCnC', planche_laterale: '0705-RKjH6Lt',
+  farmer: '2133-qPEzJjA', goblet_squat: '1760-yn8yg1r', dev_incline: '0314-ns0SIbU', rowing_appuye: '0327-7vG5o25',
+  ext_triceps_allonge: '0061-iZop9xO', curl_marteau: '0313-slDvUAU', crunch_poulie: '0175-WW95auq', pallof: '0979-9pa4H5m',
 };
+const gifUrl = (exId) => GIF_BASE + EX_GIF[exId] + '.gif';
 
 function gifImg(exId, cls = 'gif') {
-  const id = EX_GIF[exId];
-  if (!id) return '';
-  return `<span class="gif-box ${cls}"><img src="https://static.exercisedb.dev/media/${id}.gif" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('off')"><span class="gif-off">📶<br>GIF visible<br>avec internet</span></span>`;
+  if (!EX_GIF[exId]) return '';
+  return `<span class="gif-box ${cls}"><img src="${gifUrl(exId)}" alt="" decoding="async" onerror="this.parentElement.classList.add('off')"><span class="gif-off">📶<br>GIF visible<br>avec internet</span></span>`;
+}
+
+// Télécharge les 24 GIF une fois (avec internet) pour qu'ils marchent ensuite hors ligne.
+async function prefetchGifs() {
+  if (!('caches' in window) || !navigator.onLine) return;
+  const cache = await caches.open('fullbody-gifs');
+  for (const id of Object.keys(EX_GIF)) {
+    const url = gifUrl(id);
+    if (await cache.match(url)) continue;
+    try { const r = await fetch(url, { mode: 'cors' }); if (r.ok) await cache.put(url, r); } catch (e) { /* on réessaiera plus tard */ }
+  }
 }

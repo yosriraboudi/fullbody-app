@@ -213,7 +213,8 @@ function openSheet(id) {
     <div class="sheet-h">Erreurs à éviter</div>
     <ul class="errors">${inf.errors.map((s) => `<li>${s}</li>`).join('')}</ul>
     <a class="btn block video" href="https://www.youtube.com/results?search_query=${encodeURIComponent(inf.video)}" target="_blank" rel="noopener">▶ Voir des vidéos de l’exercice</a>
-    <p class="muted center">Il faut internet pour les vidéos.</p>`;
+    <p class="muted center">Il faut internet pour les vidéos.</p>
+    <p class="credit">${GIF_CREDIT}</p>`;
   $sheet.classList.remove('hidden');
   requestAnimationFrame(() => $sheet.classList.add('open'));
   document.body.classList.add('noscroll');
@@ -228,7 +229,7 @@ function renderExercises() {
     const c = colorOf(k);
     return `<div class="section-title" style="color:${c}">${PROGRAM[k].name} · ${['', 'lundi', '', 'mercredi', '', 'vendredi'][PROGRAM[k].day]}</div><div class="ex-grid">` +
       PROGRAM[k].exercises.map((ex) => `<button class="ex-tile" data-info="${ex.id}" style="--c:${c}">${gifImg(ex.id)}<span>${ex.name}</span></button>`).join('') + '</div>';
-  }).join('');
+  }).join('') + `<p class="credit">${GIF_CREDIT}</p>`;
 }
 
 /* ---------- Séance ---------- */
@@ -554,4 +555,6 @@ function renderSettings() {
 /* ---------- Démarrage ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+window.addEventListener('load', () => setTimeout(prefetchGifs, 1500));
+window.addEventListener('online', prefetchGifs);
 render();
