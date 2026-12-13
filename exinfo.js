@@ -146,3 +146,20 @@ const EX_INFO = {
     video: 'pallof press technique',
   },
 };
+
+// GIF ExerciseDB (version gratuite) pour chaque exercice. On garde seulement l'identifiant ;
+// le GIF est chargé depuis leur serveur quand on a internet.
+const EX_GIF = {
+  dev_couche: 'EIeI8Vf', rowing: 'eZyBC3j', fentes: 'RRWFUcw', ext_triceps_nuque: 'kont8Ut',
+  curl: 'NbVPDMW', elev_laterales: 'DsgkuIt', planche: 'VBAWRPG', dead_bug: 'iny3m5y',
+  sdt_roumain: 'wQ2c4XD', dev_epaules: 'znQUdHY', fente_laterale: 'py1HSzx', shrug: 'NJzBsGJ',
+  mollets: 'dPmaUaU', oiseau: '8DiFDVA', releve_genoux: '03lzqwk', planche_laterale: 'RKjH6Lt',
+  farmer: 'qPEzJjA', goblet_squat: 'yn8yg1r', dev_incline: 'ns0SIbU', rowing_appuye: '7vG5o25',
+  ext_triceps_allonge: 'iZop9xO', curl_marteau: 'slDvUAU', crunch_poulie: 'WW95auq', pallof: '9pa4H5m',
+};
+
+function gifImg(exId, cls = 'gif') {
+  const id = EX_GIF[exId];
+  if (!id) return '';
+  return `<span class="gif-box ${cls}"><img src="https://static.exercisedb.dev/media/${id}.gif" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('off')"><span class="gif-off">📶<br>GIF visible<br>avec internet</span></span>`;
+}

@@ -81,6 +81,7 @@ const $view = document.getElementById('view');
 const $title = document.getElementById('title');
 const $subtitle = document.getElementById('subtitle');
 const $back = document.getElementById('backBtn');
+const SESSION_COLOR = { A: '#38bdf8', B: '#fb923c', C: '#a78bfa' };
 const colorOf = (type) => SESSION_COLOR[type] || '#22c55e';
 
 document.getElementById('tabs').addEventListener('click', (e) => {
@@ -100,9 +101,8 @@ function render() {
   const w = weekIndex(today());
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
   setAccent('#22c55e');
-  if (openSessionId) { renderSession(); startAnims(); return; }
+  if (openSessionId) { renderSession(); return; }
   ({ today: renderToday, exercises: renderExercises, history: renderHistory, progress: renderProgress, settings: renderSettings })[tab]();
-  startAnims();
   window.scrollTo(0, 0);
 }
 
@@ -121,7 +121,7 @@ function sessionHero(type, title, text, btn) {
   const ex = PROGRAM[type].exercises;
   return `<div class="hero" style="--c:${c}">
     <div class="hero-top"><div class="hero-letter">${type}</div><div><div class="hero-title">${title}</div><div class="hero-text">${text}</div></div></div>
-    <div class="hero-anims">${ex.slice(0, 4).map((e) => animSVG(e.id, c, 'anim mini')).join('')}</div>
+    <div class="hero-anims">${ex.slice(0, 4).map((e) => gifImg(e.id, 'gif')).join('')}</div>
     <div class="hero-meta">${ex.length} exercices · environ 60 min</div>
     ${btn}</div>`;
 }
@@ -203,7 +203,7 @@ function typeOfEx(id) { return Object.keys(PROGRAM).find((k) => PROGRAM[k].exerc
 function openSheet(id) {
   const ex = findEx(id), inf = EX_INFO[id], c = colorOf(typeOfEx(id));
   $sheet.querySelector('.sheet-body').innerHTML = `
-    <div class="sheet-anim" style="--c:${c}">${animSVG(id, c, 'anim big')}</div>
+    <div class="sheet-anim" style="--c:${c}">${gifImg(id, 'gif big')}</div>
     <div class="sheet-name">${ex.name}</div>
     <div class="chips"><span class="chip" style="--c:${c}">${targetText(ex)}</span><span class="chip">${ex.big ? 'Repos 90–120 s' : 'Repos 60 s'}</span></div>
     <div class="info-grid"><div><span>💪 Muscles</span><b>${inf.muscles}</b></div><div><span>🏋️ Matériel</span><b>${inf.gear}</b></div></div>
@@ -227,7 +227,7 @@ function renderExercises() {
   $view.innerHTML = `<p class="muted" style="margin-top:0">Touche un exercice pour voir comment le faire.</p>` + Object.keys(PROGRAM).map((k) => {
     const c = colorOf(k);
     return `<div class="section-title" style="color:${c}">${PROGRAM[k].name} · ${['', 'lundi', '', 'mercredi', '', 'vendredi'][PROGRAM[k].day]}</div><div class="ex-grid">` +
-      PROGRAM[k].exercises.map((ex) => `<button class="ex-tile" data-info="${ex.id}" style="--c:${c}">${animSVG(ex.id, c, 'anim')}<span>${ex.name}</span></button>`).join('') + '</div>';
+      PROGRAM[k].exercises.map((ex) => `<button class="ex-tile" data-info="${ex.id}" style="--c:${c}">${gifImg(ex.id)}<span>${ex.name}</span></button>`).join('') + '</div>';
   }).join('');
 }
 
@@ -259,7 +259,7 @@ function renderSession() {
     }
     html += `<div class="ex-card ${current ? 'current' : ''}">
       <div class="ex-top">
-        <button class="ex-thumb" data-info="${ex.id}" aria-label="Comment faire">${animSVG(ex.id, c, 'anim')}</button>
+        <button class="ex-thumb" data-info="${ex.id}" aria-label="Comment faire">${gifImg(ex.id)}</button>
         <div class="ex-main">
           <div class="ex-name"><span class="ex-num">${i + 1}</span>${ex.name}</div>
           <div class="ex-target">${targetText(ex)}</div>

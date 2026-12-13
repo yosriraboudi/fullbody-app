@@ -1,5 +1,5 @@
-const CACHE = 'fullbody-v2';
-const FILES = ['./', './index.html', './style.css', './app.js', './program.js', './exinfo.js', './anim.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'fullbody-v3';
+const FILES = ['./', './index.html', './style.css', './app.js', './program.js', './exinfo.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
@@ -16,6 +16,8 @@ self.addEventListener('activate', (e) => {
 // Réseau d'abord (pour recevoir les mises à jour), cache si hors ligne.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Seuls les fichiers de l'app sont gardés hors ligne (pas les GIF externes).
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
