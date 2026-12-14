@@ -136,6 +136,30 @@ function sessionHero(type, title, text, btn) {
     ${btn}</div>`;
 }
 
+const DAY_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+// Jour de repos : on montre les 3 séances pour pouvoir rattraper facilement.
+function restDayList(t, mon, thisWeek) {
+  const y = addDays(t, -1);
+  const items = Object.keys(PROGRAM).map((k) => {
+    const d = addDays(mon, (PROGRAM[k].day + 6) % 7);
+    const done = thisWeek.some((s) => s.type === k);
+    const missed = !done && d < t && d >= data.startDate;
+    let status, rank;
+    if (done) { status = '✓ Faite cette semaine'; rank = 3; }
+    else if (missed && d === y) { status = 'Ratée hier : fais-la aujourd’hui'; rank = 0; }
+    else if (missed) { status = `À rattraper (prévue ${DAY_LONG[PROGRAM[k].day]})`; rank = 1; }
+    else { status = `Prévue ${DAY_LONG[PROGRAM[k].day]}`; rank = 2; }
+    return { k, done, missed, status, rank };
+  }).sort((a, b) => a.rank - b.rank || a.k.localeCompare(b.k));
+  const anyMissed = items.some((i) => i.missed);
+  return `<div class="rest-head"><span>😴</span><div><b>Jour de repos</b><small>${anyMissed ? 'Tu as une séance à rattraper : touche-la pour commencer.' : 'Envie de bouger ? Touche une séance pour la commencer.'}</small></div></div>
+    <div class="rest-list">${items.map((i) => `<button class="rest-card ${i.missed ? 'missed' : ''} ${i.done ? 'done' : ''}" style="--c:${colorOf(i.k)}" data-start="${i.k}">
+      <b class="rest-letter">${i.done ? '✓' : i.k}</b>
+      <span class="rest-txt"><span class="rest-name">${PROGRAM[i.k].name}</span><small>${i.status}</small></span>
+      <span class="rest-go">${i.missed ? 'Rattraper' : i.done ? 'Refaire' : 'Commencer'} ›</span></button>`).join('')}</div>`;
+}
+
 function renderToday() {
   $title.textContent = 'Aujourd’hui';
   const t = today();
@@ -144,35 +168,24 @@ function renderToday() {
   const cur = inProgress();
   let html = '';
 
-  const y = addDays(t, -1);
-  const yType = typeForDate(y);
-  const missed = yType && !plannedType && y >= data.startDate && !finished().some((s) => s.date >= y && s.type === yType);
+  const mon = mondayOf(t);
+  const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
 
   if (cur) {
     const tot = PROGRAM[cur.type].exercises.length;
     const dn = PROGRAM[cur.type].exercises.filter((e) => cur.ex[e.id].every((r) => r.done)).length;
     html += sessionHero(cur.type, `Séance ${cur.type} en cours`, `${dn} exercice(s) sur ${tot} terminés`, `<button class="btn block big" style="--c:${colorOf(cur.type)}" data-open="${cur.id}">Reprendre la séance</button>`);
-  } else if (plannedType && !doneToday.some((s) => s.type === plannedType)) {
-    html += sessionHero(plannedType, PROGRAM[plannedType].name, `Séance prévue aujourd’hui`, `<button class="btn block big" data-start="${plannedType}">Commencer la séance ${plannedType}</button>`);
-  } else if (missed) {
-    html += sessionHero(yType, `Rattrapage : séance ${yType}`, 'Ratée hier : fais-la aujourd’hui, jamais deux de suite.', `<button class="btn block big" data-start="${yType}">Commencer la séance ${yType}</button>`);
   } else if (doneToday.length) {
     html += `<div class="card center"><div class="big-emoji">🎉</div><h3>Bravo, séance terminée !</h3><p class="muted">${doneToday.map((s) => PROGRAM[s.type].name).join(', ')} faite aujourd’hui. Récupère bien.</p></div>`;
+  } else if (plannedType) {
+    // Jour d'entraînement : seulement la séance du jour.
+    html += sessionHero(plannedType, PROGRAM[plannedType].name, `Séance prévue aujourd’hui`, `<button class="btn block big" data-start="${plannedType}">Commencer la séance ${plannedType}</button>`);
   } else {
-    let n = t, nt = null;
-    for (let i = 1; i <= 7 && !nt; i++) { n = addDays(t, i); nt = typeForDate(n); }
-    html += `<div class="card center"><div class="big-emoji">😴</div><h3>Jour de repos</h3><p class="muted">Prochaine séance : <b style="color:${colorOf(nt)}">${PROGRAM[nt].name}</b>, ${fmtDate(n)}.</p></div>`;
-  }
-
-  // Choix rapide d'une séance, juste sous la carte principale
-  if (!cur) {
-    html += `<div class="section-title">${plannedType || missed ? 'Ou choisis une autre séance' : 'Choisir une séance'}</div><div class="pick-row">` +
-      Object.keys(PROGRAM).map((k) => `<button class="pick-card" style="--c:${colorOf(k)}" data-start="${k}"><b>${k}</b><span>Séance ${k}</span><small>${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</small></button>`).join('') + `</div>`;
+    // Jour de repos : les 3 séances, celle à rattraper en premier.
+    html += restDayList(t, mon, thisWeek);
   }
 
   // Semaine en cours
-  const mon = mondayOf(t);
-  const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
   const nDone = new Set(thisWeek.map((s) => s.type)).size;
   html += `<div class="card week">
     ${ring(nDone, 3, '#22c55e', `${nDone}/3`, 'séances')}
