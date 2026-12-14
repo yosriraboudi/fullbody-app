@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       kind:
-        description: 'test, morning ou evening'
+        description: 'test, test-rattrapage, morning ou evening'
         default: 'test'
 
 permissions:

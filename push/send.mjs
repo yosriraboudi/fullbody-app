@@ -19,6 +19,10 @@ const yesterday = ymd(new Date(Date.now() - 86400000));
 let payload;
 if (kind === 'test') {
   payload = { title: 'Full Body 💪', body: 'Les notifications marchent ! Tu recevras tes rappels lundi, mercredi et vendredi, et un rappel de rattrapage le lendemain si tu rates une séance.' };
+} else if (kind === 'test-rattrapage') {
+  // Test du rappel de rattrapage, n'importe quel jour : fait comme si la séance A était à rattraper depuis aujourd'hui.
+  // S'affiche si la séance A n'a pas encore été faite aujourd'hui ; ne s'affiche pas si elle est faite.
+  payload = { title: 'Test rattrapage : séance A 🔁', body: 'Le rappel de rattrapage marche ! (Il ne s’affiche pas si la séance est déjà faite.)', catchup: 'A', since: ymd(new Date()) };
 } else if (!session && missed) {
   payload = kind === 'morning'
     ? { title: `Séance ${missed} ratée hier ? 🔁`, body: 'Pas grave : rattrape-la ce soir à 20h. Jamais deux séances ratées de suite !', catchup: missed, since: yesterday }
