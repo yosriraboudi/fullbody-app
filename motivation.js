@@ -166,6 +166,10 @@ const IS_APK = !!window.AndroidApp;
 function apkRemindersCard() {
   let allowed = true;
   try { allowed = window.AndroidApp.notificationsAllowed(); } catch (e) { /* ancienne version */ }
+  let times = null;
+  try { times = JSON.parse(window.AndroidApp.getTimes()); } catch (e) { /* APK plus ancien */ }
+  const [t1, t2] = times || ['12:00', '19:30'];
+  const hh = (t) => t.replace(':', 'h');
   let next = null;
   try { next = JSON.parse(window.AndroidApp.nextReminder()); } catch (e) { /* APK d'avant le 14/12 : pas d'info */ }
   let nextLine = '<p class="muted">Mets à jour l’appli pour voir l’heure du prochain rappel : <a href="' + APK_URL + '" target="_blank" rel="noopener">télécharger la dernière version</a>.</p>';
@@ -177,7 +181,12 @@ function apkRemindersCard() {
       + (next.exact ? '' : `<p class="muted"><b>Heure approximative</b> : autorise les alarmes exactes pour l’appli. <button class="btn ghost" id="apkExact">Autoriser</button></p>`);
   }
   return `<div class="card"><h3>🔔 Notifications de rappel</h3>
-    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 12h</b> et un autre <b>à 19h30</b>. Mardi, jeudi et samedi : rappel de rattrapage aux mêmes heures, seulement si la séance de la veille n’a pas été faite.</p>
+    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à ${hh(t1)}</b> et un autre <b>à ${hh(t2)}</b>. Mardi, jeudi et samedi : rappel de rattrapage aux mêmes heures, seulement si la séance de la veille n’a pas été faite.</p>
+    ${times ? `<div class="sheet-h">Heures des rappels</div>
+    <div class="btn-row"><input class="inp" type="time" id="apkT1" value="${t1}"><input class="inp" type="time" id="apkT2" value="${t2}"></div>
+    <div style="height:8px"></div>
+    <button class="btn block ghost" id="apkSaveTimes">Enregistrer les heures</button>
+    <div style="height:10px"></div>` : ''}
     ${allowed ? `<div class="ok-line">✓ Rappels programmés dans le téléphone, même en veille</div>`
       : `<p class="muted"><b>Notifications bloquées.</b> Autorise-les dans les réglages de l’appli.</p>`}
     ${nextLine}
@@ -211,6 +220,14 @@ function remindersCard() {
 function bindReminders() {
   const t = document.getElementById('apkTest');
   if (t) t.addEventListener('click', () => { window.AndroidApp.testReminder(60); toast('⏱️ Notification de test dans 1 minute'); });
+  const sv = document.getElementById('apkSaveTimes');
+  if (sv) sv.addEventListener('click', () => {
+    const a = document.getElementById('apkT1').value, b = document.getElementById('apkT2').value;
+    if (!a || !b) { toast('Choisis les 2 heures'); return; }
+    window.AndroidApp.setTimes(a, b);
+    toast('⏰ Heures des rappels enregistrées');
+    renderSettings();
+  });
   const ex = document.getElementById('apkExact');
   if (ex) ex.addEventListener('click', () => window.AndroidApp.allowExactAlarms());
   const st = document.getElementById('apkSettings');

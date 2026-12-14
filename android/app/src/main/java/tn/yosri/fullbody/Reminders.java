@@ -30,8 +30,8 @@ import java.time.ZoneId;
 public final class Reminders {
     static final String CHANNEL = "rappels";
     static final String PREFS = "fullbody";
-    static final LocalTime MIDI = LocalTime.of(12, 0);
-    static final LocalTime SOIR = LocalTime.of(19, 30);
+    static final String DEF1 = "12:00";
+    static final String DEF2 = "19:30";
 
     private Reminders() {}
 
@@ -64,17 +64,40 @@ public final class Reminders {
         scheduleNext(c);
     }
 
+    /** Les 2 heures de rappel choisies dans l'app (par défaut 12:00 et 19:30), dans l'ordre. */
+    static LocalTime[] times(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        LocalTime a = parse(p.getString("t1", DEF1), DEF1), b = parse(p.getString("t2", DEF2), DEF2);
+        return a.isAfter(b) ? new LocalTime[]{b, a} : new LocalTime[]{a, b};
+    }
+
+    static LocalTime parse(String v, String def) {
+        try { return LocalTime.parse(v); } catch (Exception e) { return LocalTime.parse(def); }
+    }
+
+    static void setTimes(Context c, String t1, String t2) {
+        LocalTime a = parse(t1, DEF1), b = parse(t2, DEF2);
+        if (a.isAfter(b)) { LocalTime x = a; a = b; b = x; }
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("t1", a.toString()).putString("t2", b.toString()).apply();
+        scheduleNext(c);
+    }
+
+    static String timesJson(Context c) {
+        LocalTime[] t = times(c);
+        return "[\"" + t[0] + "\",\"" + t[1] + "\"]";
+    }
+
     static void saveState(Context c, String json) {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("state", json).apply();
     }
 
     /** Prochain créneau (12h00 ou 19h30) d'un jour qui a un rappel. */
-    static LocalDateTime nextSlot(LocalDateTime now) {
+    static LocalDateTime nextSlot(LocalDateTime now, LocalTime[] times) {
         for (int i = 0; i < 8; i++) {
             LocalDate day = now.toLocalDate().plusDays(i);
             DayOfWeek dow = day.getDayOfWeek();
             if (sessionOf(dow) == null && catchupOf(dow) == null) continue;
-            for (LocalTime t : new LocalTime[]{MIDI, SOIR}) {
+            for (LocalTime t : times) {
                 LocalDateTime slot = day.atTime(t);
                 if (slot.isAfter(now)) return slot;
             }
@@ -109,7 +132,7 @@ public final class Reminders {
         PendingIntent pi = alarmIntent(c, "rappel", 1);
         am.cancel(pi);
         if (!remindersOn(c)) return;
-        LocalDateTime next = nextSlot(LocalDateTime.now());
+        LocalDateTime next = nextSlot(LocalDateTime.now(), times(c));
         if (next == null) return;
         long at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         setExact(c, at, pi);
@@ -145,7 +168,11 @@ public final class Reminders {
     static void fire(Context c) {
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = now.toLocalDate();
-        boolean midi = now.toLocalTime().isBefore(LocalTime.of(16, 0));
+        // 1er ou 2e rappel de la journée : celui dont l'heure est la plus proche.
+        LocalTime[] t = times(c);
+        long d1 = Math.abs(java.time.Duration.between(t[0], now.toLocalTime()).toMinutes());
+        long d2 = Math.abs(java.time.Duration.between(t[1], now.toLocalTime()).toMinutes());
+        boolean midi = d1 <= d2;
         JSONObject st;
         try {
             st = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("state", "{}"));
@@ -160,13 +187,13 @@ public final class Reminders {
             if (!start.isEmpty() && today.toString().compareTo(start) < 0) return; // programme pas encore commencé
             if (doneSince(st, session, today)) return; // déjà faite aujourd'hui
             if (midi) notify(c, "Séance " + session + " ce soir 💪", "Rendez-vous à 20h. Prépare ton sac et mange bien aujourd’hui !");
-            else notify(c, "Séance " + session + " dans 30 min ⏰", "C’est bientôt l’heure. Ouvre l’app pour voir tes exercices.");
+            else notify(c, "Séance " + session + " bientôt ⏰", "C’est bientôt l’heure. Ouvre l’app pour voir tes exercices.");
         } else if (missed != null) {
             LocalDate yesterday = today.minusDays(1);
             if (!start.isEmpty() && yesterday.toString().compareTo(start) < 0) return;
             if (doneSince(st, missed, yesterday)) return; // déjà rattrapée (ou faite hier)
             if (midi) notify(c, "Séance " + missed + " ratée hier ? 🔁", "Pas grave : rattrape-la ce soir à 20h. Jamais deux séances ratées de suite !");
-            else notify(c, "Rattrapage séance " + missed + " dans 30 min ⏰", "Ouvre l’app : la séance à rattraper est en haut de l’accueil.");
+            else notify(c, "Rattrapage séance " + missed + " bientôt ⏰", "Ouvre l’app : la séance à rattraper est en haut de l’accueil.");
         }
     }
 
