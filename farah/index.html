@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fff0f4" />
+  <title>Entraînement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <div id="splash"><img src="icons/icon-512.png" alt="" /><div class="splash-name">Entraînement</div><div class="splash-sub">Pour toi, Farahti 🌸</div></div>
+  <header class="topbar">
+    <div>
+      <div class="title" id="title">Entraînement</div>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <button class="icon-btn hidden" id="backBtn" aria-label="Retour">←</button>
+  </header>
+
+  <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <main id="view"></main>
+
+  <div class="timer hidden" id="timer">
+    <svg class="timer-ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke="#fbe3ea" stroke-width="5" fill="none"/><circle id="timerArc" cx="24" cy="24" r="20" stroke="var(--sc)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="125.66" transform="rotate(-90 24 24)"/></svg>
+    <div class="timer-txt"><div class="timer-label">Repos</div><div class="timer-time" id="timerTime">1:30</div></div>
+    <button class="btn small ghost" id="timerPlus">+30 s</button>
+    <button class="btn small" id="timerSkip">Passer</button>
+  </div>
+
+  <div class="sheet-wrap hidden" id="sheet">
+    <div class="sheet">
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" aria-label="Fermer">✕</button>
+      <div class="sheet-body"></div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="today" class="active"><span>🌸</span>Accueil</button>
+    <button data-tab="exercises"><span>🎀</span>Exercices</button>
+    <button data-tab="history"><span>📖</span>Historique</button>
+    <button data-tab="progress"><span>🌷</span>Progrès</button>
+    <button data-tab="settings"><span>🔔</span>Réglages</button>
+  </nav>
+
+  <script src="program.js?v=1"></script>
+  <script src="exinfo.js?v=1"></script>
+  <script src="motivation.js?v=1"></script>
+  <script src="fx.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

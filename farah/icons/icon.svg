@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#fff6f9"/><stop offset=".6" stop-color="#ffd9e5"/><stop offset="1" stop-color="#f7b3c9"/></radialGradient>
+<linearGradient id="p" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ec6f9a"/><stop offset=".55" stop-color="#f8a5c2"/><stop offset="1" stop-color="#ffe3ec"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe7ef"/></linearGradient>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(256 256) scale(1.0) translate(-256 -256)">
+<g opacity=".5"><circle cx="110" cy="120" r="10" fill="#fff"/><circle cx="410" cy="400" r="14" fill="#fff"/><circle cx="420" cy="118" r="6" fill="#fff"/></g>
+<path transform="rotate(0 256 256)" d="M256 250 C 200 200, 196 120, 238 92 L 256 112 L 274 92 C 316 120, 312 200, 256 250 Z" fill="url(#p)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path transform="rotate(72 256 256)" d="M256 250 C 200 200, 196 120, 238 92 L 256 112 L 274 92 C 316 120, 312 200, 256 250 Z" fill="url(#p)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path transform="rotate(144 256 256)" d="M256 250 C 200 200, 196 120, 238 92 L 256 112 L 274 92 C 316 120, 312 200, 256 250 Z" fill="url(#p)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path transform="rotate(216 256 256)" d="M256 250 C 200 200, 196 120, 238 92 L 256 112 L 274 92 C 316 120, 312 200, 256 250 Z" fill="url(#p)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path transform="rotate(288 256 256)" d="M256 250 C 200 200, 196 120, 238 92 L 256 112 L 274 92 C 316 120, 312 200, 256 250 Z" fill="url(#p)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="256" cy="256" r="62" fill="url(#d)" stroke="#fff" stroke-width="6"/>
+<g fill="#ec6f9a">
+<rect x="214" y="250" width="84" height="12" rx="6"/>
+<rect x="204" y="230" width="16" height="52" rx="7"/><rect x="292" y="230" width="16" height="52" rx="7"/>
+<rect x="194" y="238" width="12" height="36" rx="5"/><rect x="306" y="238" width="12" height="36" rx="5"/>
+</g>
+<path d="M256 216 c -6 -9 -20 -6 -18 5 c 2 8 18 16 18 16 s 16 -8 18 -16 c 2 -11 -12 -14 -18 -5z" fill="#f48fb1"/>
+</g></svg>
