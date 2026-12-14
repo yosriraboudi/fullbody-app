@@ -172,6 +172,9 @@ function renderToday() {
   const mon = mondayOf(t);
   const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
 
+  // Série de régularité juste au-dessus de la carte de la séance du jour
+  html += streakCard();
+
   if (cur) {
     const tot = PROGRAM[cur.type].exercises.length;
     const dn = PROGRAM[cur.type].exercises.filter((e) => cur.ex[e.id].every((r) => r.done)).length;
@@ -197,7 +200,6 @@ function renderToday() {
       }).join('')}</div>
       <div class="cheer">${CHEERS[(parseDate(t).getDate()) % CHEERS.length]}</div></div></div>`;
 
-  html += streakCard();
 
   $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
