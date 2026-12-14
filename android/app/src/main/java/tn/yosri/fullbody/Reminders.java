@@ -111,7 +111,18 @@ public final class Reminders {
         if (!remindersOn(c)) return;
         LocalDateTime next = nextSlot(LocalDateTime.now());
         if (next == null) return;
-        setExact(c, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(), pi);
+        long at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        setExact(c, at, pi);
+        boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("next", at).putBoolean("exact", exact).apply();
+    }
+
+    /** Prochain rappel programmé, pour l'afficher dans l'app : {"at": millis, "exact": true}. */
+    static String nextInfo(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long at = p.getLong("next", 0);
+        if (at < System.currentTimeMillis()) { scheduleNext(c); at = p.getLong("next", 0); }
+        return "{\"at\":" + at + ",\"exact\":" + p.getBoolean("exact", false) + "}";
     }
 
     static void scheduleTest(Context c, int seconds) {
