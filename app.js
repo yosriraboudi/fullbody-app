@@ -18,11 +18,14 @@ function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backu
 
 // Petit résumé lu par le service worker : il sait ainsi si une séance ratée a été rattrapée
 // (pour n'afficher le rappel de rattrapage que si c'est nécessaire).
+// Dans l'appli Android (APK), le même résumé est donné au téléphone, qui programme lui-même les rappels.
 function syncSwState() {
-  if (!('caches' in window)) return;
   const since = addDays(today(), -10);
   const done = data.sessions.filter((s) => s.finished && s.date >= since).map((s) => ({ d: s.date, t: s.type }));
-  caches.open('fullbody-state').then((c) => c.put('./etat.json', new Response(JSON.stringify({ startDate: data.startDate, done }), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+  const json = JSON.stringify({ startDate: data.startDate, done });
+  if (window.AndroidApp) { try { window.AndroidApp.setState(json); } catch (e) { /* ignore */ } }
+  if (!('caches' in window)) return;
+  caches.open('fullbody-state').then((c) => c.put('./etat.json', new Response(json, { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
 }
 
 /* ---------- Dates ---------- */
@@ -635,6 +638,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+syncSwState();
 window.addEventListener('load', () => setTimeout(prefetchGifs, 1500));
 window.addEventListener('online', prefetchGifs);
 render();

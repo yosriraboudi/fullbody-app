@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'tn.yosri.fullbody'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'tn.yosri.fullbody'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1." + (System.getenv('VERSION_CODE') ?: '0')
+    }
+
+    // Toujours la même clé : sinon Android refuse les mises à jour (il faudrait désinstaller et perdre les données).
+    signingConfigs {
+        release {
+            storeFile file('fullbody.keystore')
+            storePassword 'fullbody-app'
+            keyAlias 'fullbody'
+            keyPassword 'fullbody-app'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
