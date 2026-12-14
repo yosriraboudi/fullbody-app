@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'fullbody-gifs').map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('fullbody-') && k !== CACHE && k !== 'fullbody-gifs').map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });

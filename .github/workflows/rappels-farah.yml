@@ -1,0 +1,29 @@
+name: Rappels de Farahti
+
+# Lancée à l'heure exacte par cron-job.org (lundi, mardi, jeudi, vendredi à 12h00 et 19h30),
+# ou à la main depuis l'onglet Actions pour tester.
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'test, midi ou evening'
+        default: 'test'
+
+permissions:
+  contents: read
+
+jobs:
+  rappel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer web-push
+        run: npm install --prefix farah/push --no-audit --no-fund
+      - name: Envoyer la notification
+        env:
+          PUSH_CONFIG: ${{ secrets.PUSH_CONFIG_FARAH }}
+          KIND: ${{ inputs.kind }}
+        run: node farah/push/send.mjs
