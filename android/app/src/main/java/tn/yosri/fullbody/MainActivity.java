@@ -124,6 +124,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getTimes() {
+            return Reminders.timesJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setTimes(String t1, String t2) {
+            Reminders.setTimes(MainActivity.this, t1, t2);
+        }
+
+        @JavascriptInterface
         public String nextReminder() {
             return Reminders.nextInfo(MainActivity.this);
         }
