@@ -159,11 +159,29 @@ async function enableNotifications() {
   renderSettings();
 }
 
+const APK_URL = `${REPO_URL}/releases/download/android/FullBody.apk`;
+const IS_APK = !!window.AndroidApp;
+
+// Appli Android : les rappels sont programmés dans le téléphone (aucun réglage GitHub nécessaire).
+function apkRemindersCard() {
+  let allowed = true;
+  try { allowed = window.AndroidApp.notificationsAllowed(); } catch (e) { /* ancienne version */ }
+  return `<div class="card"><h3>🔔 Notifications de rappel</h3>
+    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 12h</b> et un autre <b>à 19h30</b>. Mardi, jeudi et samedi : rappel de rattrapage aux mêmes heures, seulement si la séance de la veille n’a pas été faite.</p>
+    ${allowed ? `<div class="ok-line">✓ Rappels programmés dans le téléphone, même en veille</div>`
+      : `<p class="muted"><b>Notifications bloquées.</b> Autorise-les dans les réglages de l’appli.</p>`}
+    <div class="btn-row"><button class="btn" id="apkTest">Tester (dans 1 min)</button><button class="btn ghost" id="apkSettings">Réglages de l’appli</button></div>
+    <p class="muted">Pour le test : appuie, verrouille ton téléphone et attends 1 minute.</p>
+  </div>`;
+}
+
 function remindersCard() {
+  if (IS_APK) return apkRemindersCard();
   const p = data.push;
   const on = p && 'Notification' in window && Notification.permission === 'granted';
   return `<div class="card"><h3>🔔 Notifications de rappel</h3>
-    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 8h</b> et un autre <b>à 19h30</b>, 30 minutes avant ta séance de 20h.</p>
+    <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 12h</b> et un autre <b>à 19h30</b>, 30 minutes avant ta séance de 20h.</p>
+    <p class="muted">📱 Rappels plus fiables (même en veille) avec <a href="${APK_URL}" target="_blank" rel="noopener">l’appli Android</a>.</p>
     ${!on ? `<button class="btn block" id="pushOn">Activer les notifications</button>` : `
       <div class="ok-line">✓ Notifications activées sur ce téléphone</div>
       <div class="sheet-h">Dernière étape (une seule fois)</div>
@@ -180,6 +198,10 @@ function remindersCard() {
   </div>`;
 }
 function bindReminders() {
+  const t = document.getElementById('apkTest');
+  if (t) t.addEventListener('click', () => { window.AndroidApp.testReminder(60); toast('⏱️ Notification de test dans 1 minute'); });
+  const st = document.getElementById('apkSettings');
+  if (st) st.addEventListener('click', () => window.AndroidApp.openAppSettings());
   const on = document.getElementById('pushOn');
   if (on) on.addEventListener('click', () => {
     if (data.push && !confirm('Créer un nouveau code ? Il faudra le recoller dans GitHub.')) return;
@@ -212,7 +234,8 @@ async function exportData() {
   const name = `fullbody-sauvegarde-${today()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   let shared = false;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  if (IS_APK) { window.AndroidApp.shareFile(name, json); shared = true; }
+  else if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Sauvegarde Full Body' }); shared = true; } catch (e) { if (e.name === 'AbortError') return; }
   }
   if (!shared) {
