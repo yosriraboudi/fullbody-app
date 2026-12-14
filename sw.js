@@ -1,5 +1,5 @@
-const CACHE = 'fullbody-v14';
-const FILES = ['./', './index.html', './style.css?v=14', './app.js?v=14', './program.js?v=14', './exinfo.js?v=14', './motivation.js?v=14', './fx.js?v=14', './manifest.webmanifest', './icons/icon-v2-192.png', './icons/icon-v2-512.png'];
+const CACHE = 'fullbody-v16';
+const FILES = ['./', './index.html', './style.css?v=16', './app.js?v=16', './program.js?v=16', './exinfo.js?v=16', './motivation.js?v=16', './fx.js?v=16', './manifest.webmanifest', './icons/icon-v3-192.png', './icons/icon-v3-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
@@ -45,7 +45,7 @@ self.addEventListener('push', (e) => {
   let d = { title: 'Full Body', body: 'C’est l’heure de ta séance !' };
   try { d = e.data.json(); } catch (err) { /* message simple */ }
   e.waitUntil(self.registration.showNotification(d.title, {
-    body: d.body, icon: 'icons/icon-v2-192.png', badge: 'icons/icon-v2-192.png', vibrate: [200, 100, 200], tag: 'rappel',
+    body: d.body, icon: 'icons/icon-v3-192.png', badge: 'icons/icon-v3-192.png', vibrate: [200, 100, 200], tag: 'rappel',
   }));
 });
 self.addEventListener('notificationclick', (e) => {
