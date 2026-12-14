@@ -28,7 +28,8 @@ import java.time.ZoneId;
  *  - mar / jeu / sam : rappel de rattrapage à 12h00 et 19h30, seulement si la séance de la veille n'est pas faite.
  */
 public final class Reminders {
-    static final String CHANNEL = "rappels";
+    // Le son d'un canal ne peut plus changer une fois créé : nouveau canal pour le son personnalisé.
+    static final String CHANNEL = "rappels-son";
     static final String PREFS = "fullbody";
     /** Appli de Farah (lun/mar/jeu/ven, pas de rattrapage) ou de yosri. */
     static final boolean FARAH = "farah".equals(BuildConfig.FLAVOR);
@@ -241,7 +242,14 @@ public final class Reminders {
     static void ensureChannel(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.deleteNotificationChannel("rappels"); // ancien canal (son par défaut)
         NotificationChannel ch = new NotificationChannel(CHANNEL, "Rappels de séance", NotificationManager.IMPORTANCE_HIGH);
+        // Son de l'appli : sifflet de coach (yosri) ou papillon cartoon (Farah).
+        ch.setSound(android.net.Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.rappel),
+                new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build());
         ch.setDescription("Rappels les jours de séance");
         ch.enableVibration(true);
         ch.setVibrationPattern(new long[]{0, 200, 100, 200});
