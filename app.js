@@ -14,7 +14,16 @@ function load() {
   return { startDate: DEFAULT_START, sessions: [], body: [] };
 }
 let data = load();
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backupSnapshot(); }
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backupSnapshot(); syncSwState(); }
+
+// Petit résumé lu par le service worker : il sait ainsi si une séance ratée a été rattrapée
+// (pour n'afficher le rappel de rattrapage que si c'est nécessaire).
+function syncSwState() {
+  if (!('caches' in window)) return;
+  const since = addDays(today(), -10);
+  const done = data.sessions.filter((s) => s.finished && s.date >= since).map((s) => ({ d: s.date, t: s.type }));
+  caches.open('fullbody-state').then((c) => c.put('./etat.json', new Response(JSON.stringify({ startDate: data.startDate, done }), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+}
 
 /* ---------- Dates ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -154,7 +163,7 @@ function restDayList(t, mon, thisWeek) {
     return { k, done, missed, status, rank };
   }).sort((a, b) => a.rank - b.rank || a.k.localeCompare(b.k));
   const anyMissed = items.some((i) => i.missed);
-  return `<div class="rest-head"><span>😴</span><div><b>Jour de repos</b><small>${anyMissed ? 'Tu as une séance à rattraper : touche-la pour commencer.' : 'Envie de bouger ? Touche une séance pour la commencer.'}</small></div></div>
+  return `<div class="section-title rest-title">Jour de repos · ${anyMissed ? 'séance à rattraper' : 'envie de bouger ?'}</div>
     <div class="rest-list">${items.map((i) => `<button class="rest-card ${i.missed ? 'missed' : ''} ${i.done ? 'done' : ''}" style="--c:${colorOf(i.k)}" data-start="${i.k}">
       <b class="rest-letter">${i.done ? '✓' : i.k}</b>
       <span class="rest-txt"><span class="rest-name">${PROGRAM[i.k].name}</span><small>${i.status}</small></span>
@@ -629,3 +638,4 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 window.addEventListener('load', () => setTimeout(prefetchGifs, 1500));
 window.addEventListener('online', prefetchGifs);
 render();
+syncSwState();

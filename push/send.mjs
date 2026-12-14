@@ -11,10 +11,18 @@ const kind = process.env.KIND || 'test';
 const tz = 'Africa/Tunis';
 const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(new Date());
 const session = { Mon: 'A', Wed: 'B', Fri: 'C' }[day];
+// Lendemain d'une séance : rappel de rattrapage (le téléphone ne l'affiche que si la séance n'a pas été faite).
+const missed = { Tue: 'A', Thu: 'B', Sat: 'C' }[day];
+const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d);
+const yesterday = ymd(new Date(Date.now() - 86400000));
 
 let payload;
 if (kind === 'test') {
-  payload = { title: 'Full Body 💪', body: 'Les notifications marchent ! Tu recevras tes rappels lundi, mercredi et vendredi.' };
+  payload = { title: 'Full Body 💪', body: 'Les notifications marchent ! Tu recevras tes rappels lundi, mercredi et vendredi, et un rappel de rattrapage le lendemain si tu rates une séance.' };
+} else if (!session && missed) {
+  payload = kind === 'morning'
+    ? { title: `Séance ${missed} ratée hier ? 🔁`, body: 'Pas grave : rattrape-la ce soir à 20h. Jamais deux séances ratées de suite !', catchup: missed, since: yesterday }
+    : { title: `Rattrapage séance ${missed} dans 30 min ⏰`, body: 'Ouvre l’app : la séance à rattraper est en haut de l’accueil.', catchup: missed, since: yesterday };
 } else if (!session) {
   console.log(`Pas de séance aujourd'hui (${day}).`); process.exit(0);
 } else if (kind === 'morning') {
