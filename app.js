@@ -195,7 +195,9 @@ function renderToday() {
         const ok = thisWeek.some((s) => s.type === k);
         return `<div class="wd ${ok ? 'ok' : ''}" style="--c:${colorOf(k)}"><b>${ok ? '✓' : k}</b><span>${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</span></div>`;
       }).join('')}</div>
-      ${streakLine()}</div></div>`;
+      <div class="cheer">${CHEERS[(parseDate(t).getDate()) % CHEERS.length]}</div></div></div>`;
+
+  html += streakCard();
 
   $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
@@ -210,6 +212,7 @@ function fitHome() {
   const over = () => { const last = $view.lastElementChild; return !!last && last.getBoundingClientRect().bottom + window.scrollY > window.innerHeight - tabsH - 4; };
   if (over()) b.classList.add('home-tight');
   if (over()) b.classList.add('home-tighter');
+  if (over()) b.classList.add('home-tightest');
   if (over()) b.classList.add('home-scroll'); // très petit écran : on laisse défiler plutôt que de cacher du contenu
 }
 window.addEventListener('resize', () => { if (document.body.classList.contains('home')) fitHome(); });

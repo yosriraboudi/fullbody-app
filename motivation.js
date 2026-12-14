@@ -337,7 +337,7 @@ function motivationBanners() {
   if (photoDue()) {
     html += `<div class="banner action" id="bnPhoto"><span>📸</span><div><b>Photo de ${fmtMonth(monthKey(t))}</b><span class="muted bn-sub"><br>Pour voir ta transformation.</span></div><button class="btn small ghost">Ouvrir</button></div>`;
   }
-  return html;
+  return html ? `<div class="banners">${html}</div>` : '';
 }
 function bindBanners() {
   const b = document.getElementById('bnBackup');
