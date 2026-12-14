@@ -83,8 +83,9 @@ const $view = document.getElementById('view');
 const $title = document.getElementById('title');
 const $subtitle = document.getElementById('subtitle');
 const $back = document.getElementById('backBtn');
-const SESSION_COLOR = { A: '#38bdf8', B: '#fb923c', C: '#a78bfa' };
-const colorOf = (type) => SESSION_COLOR[type] || '#22c55e';
+const ACCENT = '#a3e635';
+const SESSION_COLOR = { A: ACCENT, B: ACCENT, C: ACCENT };
+const colorOf = (type) => SESSION_COLOR[type] || ACCENT;
 
 document.getElementById('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
@@ -106,7 +107,7 @@ function render() {
   $back.classList.toggle('hidden', !openSessionId);
   const w = weekIndex(today());
   $subtitle.textContent = w < 1 ? `Début le ${fmtDate(data.startDate)}` : w > PROGRAM_WEEKS ? 'Programme de 12 semaines terminé' : `Semaine ${w} sur ${PROGRAM_WEEKS}`;
-  setAccent('#22c55e');
+  setAccent(ACCENT);
   const dir = navDir; navDir = null;
   document.body.classList.toggle('home', tab === 'today' && !openSessionId && !summaryId);
   if (summaryId) { const ss = data.sessions.find((x) => x.id === summaryId); if (ss) { renderSummary(ss); window.scrollTo(0, 0); animateIn($view); return; } summaryId = null; }
@@ -119,7 +120,7 @@ function render() {
 /* ---------- Aujourd'hui ---------- */
 function ring(value, max, color, label, sub) {
   const r = 42, c = 2 * Math.PI * r, p = Math.min(1, value / max);
-  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" stroke="#273449" stroke-width="10" fill="none"/>
+  return `<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" stroke="#374151" stroke-width="10" fill="none"/>
     <circle cx="50" cy="50" r="${r}" stroke="${color}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" style="--c0:${c};--c1:${c * (1 - p)}" class="ring-arc" transform="rotate(-90 50 50)"/>
     <text x="50" y="50" text-anchor="middle" class="ring-big">${label}</text><text x="50" y="66" text-anchor="middle" class="ring-small">${sub}</text></svg>`;
 }
@@ -188,7 +189,7 @@ function renderToday() {
   // Semaine en cours
   const nDone = new Set(thisWeek.map((s) => s.type)).size;
   html += `<div class="card week">
-    ${ring(nDone, 3, '#22c55e', `${nDone}/3`, 'séances')}
+    ${ring(nDone, 3, ACCENT, `${nDone}/3`, 'séances')}
     <div class="week-right"><div class="week-title">Cette semaine</div>
       <div class="week-days">${Object.keys(PROGRAM).map((k) => {
         const ok = thisWeek.some((s) => s.type === k);
@@ -466,8 +467,8 @@ function lineChart(points, unit) {
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">
     <text x="2" y="${y(max) + 3}">${fmtNum(+max.toFixed(1))}</text><text x="2" y="${y(min) + 3}">${fmtNum(+min.toFixed(1))}</text>
-    <path d="${path}" fill="none" stroke="#22c55e" stroke-width="2.5"/>
-    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.y)}" r="3.5" fill="#22c55e"/>`).join('')}
+    <path d="${path}" fill="none" stroke="${ACCENT}" stroke-width="2.5"/>
+    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.y)}" r="3.5" fill="${ACCENT}"/>`).join('')}
     <text x="${x(0)}" y="${H - 4}" text-anchor="start">${fmtShort(points[0].d)}</text>
     ${points.length > 1 ? `<text x="${x(points.length - 1)}" y="${H - 4}" text-anchor="end">${fmtShort(points[points.length - 1].d)}</text>` : ''}
   </svg><div class="muted">Dernier : <b style="color:#f1f5f9">${fmtNum(points[points.length - 1].y)} ${unit}</b> · Meilleur : <b style="color:#f1f5f9">${fmtNum(Math.max(...ys))} ${unit}</b></div>`;

@@ -2,7 +2,7 @@
 const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Confettis (canvas, sans dépendance) ---------- */
-function confetti({ colors = ['#38bdf8', '#fb923c', '#a78bfa', '#facc15', '#ffffff'], count = 140, from = 'top', duration = 2600 } = {}) {
+function confetti({ colors = ['#a3e635', '#d9f99d', '#f9fafb', '#65a30d', '#ffffff'], count = 140, from = 'top', duration = 2600 } = {}) {
   if (REDUCED) return;
   const cv = document.createElement('canvas');
   cv.className = 'fx-canvas';
