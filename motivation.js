@@ -332,10 +332,10 @@ function motivationBanners() {
     html += `<div class="banner"><span>⏰</span><div>Séance <b>${type}</b> ce soir à <b>${r.session.replace(':', 'h')}</b>. Prépare ton sac !</div></div>`;
   }
   if (backupDue()) {
-    html += `<div class="banner action" id="bnBackup"><span>💾</span><div><b>Sauvegarde de la semaine</b><br><span class="muted">Un appui, puis choisis Google Drive.</span></div><button class="btn small">Sauvegarder</button></div>`;
+    html += `<div class="banner action" id="bnBackup"><span>💾</span><div><b>Sauvegarde de la semaine</b><span class="muted bn-sub"><br>Un appui, puis choisis Google Drive.</span></div><button class="btn small">Sauvegarder</button></div>`;
   }
   if (photoDue()) {
-    html += `<div class="banner action" id="bnPhoto"><span>📸</span><div><b>Photo de ${fmtMonth(monthKey(t))}</b><br><span class="muted">Pour voir ta transformation.</span></div><button class="btn small ghost">Ouvrir</button></div>`;
+    html += `<div class="banner action" id="bnPhoto"><span>📸</span><div><b>Photo de ${fmtMonth(monthKey(t))}</b><span class="muted bn-sub"><br>Pour voir ta transformation.</span></div><button class="btn small ghost">Ouvrir</button></div>`;
   }
   return html;
 }

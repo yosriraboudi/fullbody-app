@@ -115,6 +115,13 @@ function streakCard() {
     <div><div class="week-title">Série de régularité : ${n}</div><div class="muted">${txt}${best > n ? ` · Record : ${best}` : ''}</div></div></div>`;
 }
 
+// Version courte pour l'accueil (dans la carte « Cette semaine »)
+function streakLine() {
+  const { n, best } = streakInfo();
+  const lvl = n >= 12 ? 'legend' : n >= 6 ? 'hot' : n >= 1 ? 'warm' : 'cold';
+  return `<div class="streak-line ${lvl}"><span class="flame">🔥</span><span>Série de régularité : <b>${n}</b>${best > n ? ` · record ${best}` : ''}</span></div>`;
+}
+
 /* ---------- Message d'accueil selon l'heure ---------- */
 const DAY_LINES = {
   0: 'Dimanche : repos et récupération, tu l’as mérité.',

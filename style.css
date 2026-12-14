@@ -421,3 +421,38 @@ html, body::before { background: var(--bg) !important; }
 .field input::placeholder { color: #6b7280; }
 #splash::before { display: none; }
 @keyframes doneFlash { 0% { background: rgba(163, 230, 53, .25); transform: scale(1.02); } 100% { background: var(--card); transform: none; } }
+
+/* ===== v17 : accueil sans défilement + barre du bas stable ===== */
+/* L'animation de changement d'onglet décalait la page vers la droite : ça créait une largeur en trop
+   et la barre du bas sautait. On coupe tout débordement horizontal. */
+html, body { overflow-x: hidden; overflow-x: clip; }
+.tabs { transform: translateZ(0); }
+
+.streak-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #d1d5db; }
+.streak-line .flame { width: auto; font-size: 18px; }
+.streak-line.cold .flame { filter: grayscale(1) opacity(.5); animation: none; }
+.streak-line b { color: var(--accent); }
+
+/* Accueil plus compact */
+body.home .greet { margin-bottom: 10px; }
+body.home .banner { padding: 9px 12px; margin-bottom: 8px; font-size: 14px; }
+body.home .banner > span { font-size: 18px; }
+body.home .banner .bn-sub { display: none; }
+body.home .week { gap: 14px; padding: 12px 14px; }
+body.home .ring { width: 84px; height: 84px; }
+body.home .week-days { margin: 8px 0; }
+body.home .rest-head { margin-bottom: 8px; }
+body.home .rest-head > span { font-size: 24px; }
+body.home .rest-list { gap: 8px; margin-bottom: 12px; }
+body.home .rest-card { padding: 10px 12px; }
+body.home .rest-letter { width: 40px; height: 40px; font-size: 21px; border-radius: 12px; }
+body.home .hero { padding: 16px; margin-bottom: 12px; }
+body.home .hero-anims { margin: 12px 0 6px; }
+/* Si ça ne tient toujours pas : on retire le superflu */
+body.home-tight .greet-line, body.home-tight .hero-meta, body.home-tight .rest-head small { display: none; }
+body.home-tight .hero-anims { grid-template-columns: repeat(4, 1fr); max-width: 78%; }
+body.home-tighter .hero-anims { display: none; }
+body.home-tighter .hero .btn { margin-top: 12px; }
+body.home-tighter .week-days { margin: 6px 0; }
+/* Accueil : plus de défilement (sauf écran vraiment trop petit) */
+body.home:not(.home-scroll) { overflow-y: hidden; height: 100dvh; }
