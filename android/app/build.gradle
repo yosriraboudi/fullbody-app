@@ -14,6 +14,27 @@ android {
         versionName "1." + (System.getenv('VERSION_CODE') ?: '0')
     }
 
+    buildFeatures { buildConfig true }
+
+    // Deux applis à partir du même code : celle de yosri et celle de Farah.
+    flavorDimensions 'personne'
+    productFlavors {
+        yosri {
+            dimension 'personne'
+            applicationId 'tn.yosri.fullbody'
+            resValue 'string', 'app_name', 'Full Body'
+            buildConfigField 'String', 'HOME', '"https://yosriraboudi.github.io/fullbody-app/"'
+            buildConfigField 'int', 'ACCENT', '0xFFA3E635'
+        }
+        farah {
+            dimension 'personne'
+            applicationId 'tn.yosri.farah'
+            resValue 'string', 'app_name', 'Entraînement'
+            buildConfigField 'String', 'HOME', '"https://yosriraboudi.github.io/fullbody-app/farah/"'
+            buildConfigField 'int', 'ACCENT', '0xFFEC6F9A'
+        }
+    }
+
     // Toujours la même clé : sinon Android refuse les mises à jour (il faudrait désinstaller et perdre les données).
     signingConfigs {
         release {

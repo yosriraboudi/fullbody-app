@@ -1,7 +1,8 @@
 name: Appli Android (APK)
 
-# Construit l'APK. Sur main, il est publié ici :
+# Construit les APK (yosri et Farah). Sur main, ils sont publiés ici :
 # https://github.com/yosriraboudi/fullbody-app/releases/download/android/FullBody.apk
+# https://github.com/yosriraboudi/fullbody-app/releases/download/android/Entrainement-Farah.apk
 on:
   push:
     paths:
@@ -28,16 +29,18 @@ jobs:
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
-        run: gradle --no-daemon assembleRelease
-      - run: cp android/app/build/outputs/apk/release/app-release.apk FullBody.apk
+        run: gradle --no-daemon assembleYosriRelease assembleFarahRelease
+      - run: |
+          cp android/app/build/outputs/apk/yosri/release/app-yosri-release.apk FullBody.apk
+          cp android/app/build/outputs/apk/farah/release/app-farah-release.apk Entrainement-Farah.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: FullBody-apk
-          path: FullBody.apk
+          name: apk
+          path: '*.apk'
       - name: Publier sur la page de téléchargement
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --title "Appli Android" --notes "Télécharge FullBody.apk ci-dessous et installe-le sur ton téléphone."
-          gh release upload android FullBody.apk --clobber
+          gh release upload android FullBody.apk Entrainement-Farah.apk --clobber

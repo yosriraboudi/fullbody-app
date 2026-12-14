@@ -30,6 +30,8 @@ import java.time.ZoneId;
 public final class Reminders {
     static final String CHANNEL = "rappels";
     static final String PREFS = "fullbody";
+    /** Appli de Farah (lun/mar/jeu/ven, pas de rattrapage) ou de yosri. */
+    static final boolean FARAH = "farah".equals(BuildConfig.FLAVOR);
     static final String DEF1 = "12:00";
     static final String DEF2 = "19:30";
 
@@ -37,6 +39,15 @@ public final class Reminders {
 
     /** Séance prévue ce jour-là (A, B, C) ou null. */
     static String sessionOf(DayOfWeek d) {
+        if (FARAH) {
+            switch (d) {
+                case MONDAY: return "🍑|Fessiers & cuisses";
+                case TUESDAY: return "🌸|Haut du corps";
+                case THURSDAY: return "🌷|Jambes & fessiers";
+                case FRIDAY: return "✨|Haut du corps & ventre";
+                default: return null;
+            }
+        }
         switch (d) {
             case MONDAY: return "A";
             case WEDNESDAY: return "B";
@@ -47,6 +58,7 @@ public final class Reminders {
 
     /** Séance de la veille à rattraper ce jour-là, ou null. */
     static String catchupOf(DayOfWeek d) {
+        if (FARAH) return null;
         switch (d) {
             case TUESDAY: return "A";
             case THURSDAY: return "B";
@@ -181,6 +193,7 @@ public final class Reminders {
         }
         String start = st.optString("startDate", "");
 
+        if (FARAH) { fireFarah(c, st, today, midi); return; }
         String session = sessionOf(today.getDayOfWeek());
         String missed = catchupOf(today.getDayOfWeek());
         if (session != null) {
@@ -197,11 +210,39 @@ public final class Reminders {
         }
     }
 
+    static final String[] FARAH_MIDI = {
+        "Coucou Farahti ! Ce soir à 20h : %s. Pense à bien manger et à boire de l’eau 💧",
+        "Petit rappel tout doux : %s ce soir à 20h. Tu vas être géniale 💗",
+        "Bonjour ma belle ! Séance %s ce soir à 20h, prépare ton sac 🎀",
+    };
+    static final String[] FARAH_SOIR = {
+        "C’est bientôt l’heure : %s. Tu es plus forte que tu ne crois 🌸",
+        "Presque l’heure ! %s à 20h, on y va doucement mais sûrement 💪",
+        "Ta séance %s arrive bientôt. Fière de toi d’avance 💗",
+    };
+
+    static void fireFarah(Context c, JSONObject st, LocalDate today, boolean midi) {
+        String s = sessionOf(today.getDayOfWeek());
+        if (s == null) return;
+        String start = st.optString("startDate", "");
+        if (!start.isEmpty() && today.toString().compareTo(start) < 0) return;
+        // Séance déjà faite aujourd'hui : pas de rappel.
+        JSONArray done = st.optJSONArray("done");
+        if (done != null) for (int i = 0; i < done.length(); i++) {
+            JSONObject x = done.optJSONObject(i);
+            if (x != null && today.toString().equals(x.optString("d"))) return;
+        }
+        String icon = s.substring(0, s.indexOf('|')), name = s.substring(s.indexOf('|') + 1);
+        String[] list = midi ? FARAH_MIDI : FARAH_SOIR;
+        String body = String.format(list[today.getDayOfMonth() % list.length], name.toLowerCase());
+        notify(c, midi ? icon + " " + name + " ce soir" : icon + " Séance bientôt", body);
+    }
+
     static void ensureChannel(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         NotificationChannel ch = new NotificationChannel(CHANNEL, "Rappels de séance", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Rappels à 12h et 19h30 les jours de séance");
+        ch.setDescription("Rappels les jours de séance");
         ch.enableVibration(true);
         ch.setVibrationPattern(new long[]{0, 200, 100, 200});
         nm.createNotificationChannel(ch);
@@ -211,7 +252,7 @@ public final class Reminders {
         ensureChannel(c);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notif)
-                .setColor(0xFFA3E635)
+                .setColor(BuildConfig.ACCENT)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(body))

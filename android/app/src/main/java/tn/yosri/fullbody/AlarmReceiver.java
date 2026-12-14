@@ -8,7 +8,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         if ("test".equals(intent.getStringExtra("kind"))) {
-            Reminders.notify(c, "Test réussi 💪", "Les rappels marchent, même téléphone en veille !");
+            if (Reminders.FARAH) Reminders.notify(c, "Entraînement 🌸", "Coucou Farahti ! Les petits rappels marchent, même téléphone en veille 💗");
+            else Reminders.notify(c, "Test réussi 💪", "Les rappels marchent, même téléphone en veille !");
             return;
         }
         try {

@@ -15,7 +15,15 @@ function load() {
   return { startDate: DEFAULT_START, sessions: [], body: [] };
 }
 let data = load();
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backupSnapshot(); }
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backupSnapshot(); syncApk(); }
+// Appli Android (APK) : le téléphone programme lui-même les rappels ; il reçoit ici la date de début
+// et les séances faites (pas de rappel le soir si la séance du jour est déjà faite).
+function syncApk() {
+  if (!window.AndroidApp) return;
+  const since = addDays(today(), -10);
+  const done = data.sessions.filter((s) => s.finished && s.date >= since).map((s) => ({ d: s.date, t: s.type }));
+  try { window.AndroidApp.setState(JSON.stringify({ startDate: data.startDate, done })); } catch (e) { /* ignore */ }
+}
 
 /* ---------- Dates ---------- */
 const pad = (n) => String(n).padStart(2, '0');
@@ -611,6 +619,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+syncApk();
 window.addEventListener('load', () => setTimeout(prefetchGifs, 1500));
 window.addEventListener('online', prefetchGifs);
 render();
