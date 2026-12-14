@@ -456,3 +456,17 @@ body.home-tighter .hero .btn { margin-top: 12px; }
 body.home-tighter .week-days { margin: 6px 0; }
 /* Accueil : plus de défilement (sauf écran vraiment trop petit) */
 body.home:not(.home-scroll) { overflow-y: hidden; height: 100dvh; }
+
+/* v18 : la série de régularité retrouve sa carte ; sur petit écran on la resserre au lieu de la fusionner */
+body.home .streak { padding: 12px 14px; }
+body.home .streak .flame { width: 52px; }
+body.home-tight .cheer { display: none; }
+body.home-tightest .streak .flame { font-size: 30px !important; width: 40px; }
+body.home-tightest .streak .muted { display: none; }
+body.home-tightest .week { padding: 10px 12px; }
+body.home-tightest .ring { width: 72px; height: 72px; }
+/* Petit écran : les bannières se rangent côte à côte (toute la bannière reste cliquable) */
+body.home-tighter .banners { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+body.home-tighter .banners .banner { margin: 0; padding: 8px 10px; gap: 8px; font-size: 12.5px; line-height: 1.25; }
+body.home-tighter .banners .banner .btn { display: none; }
+body.home-tighter .banners .banner > span { font-size: 16px; }
