@@ -159,11 +159,46 @@ async function enableNotifications() {
   renderSettings();
 }
 
+const APK_URL = 'https://github.com/yosriraboudi/fullbody-app/releases/download/android/Entrainement-Farah.apk';
+const IS_APK = !!window.AndroidApp;
+
+// Appli Android : les rappels sont programmés dans le téléphone, ils arrivent même en veille.
+function apkRemindersCard() {
+  let allowed = true, times = null, next = null;
+  try { allowed = window.AndroidApp.notificationsAllowed(); } catch (e) { /* ignore */ }
+  try { times = JSON.parse(window.AndroidApp.getTimes()); } catch (e) { /* ignore */ }
+  try { next = JSON.parse(window.AndroidApp.nextReminder()); } catch (e) { /* ignore */ }
+  const [t1, t2] = times || ['12:00', '19:30'];
+  const hh = (t) => t.replace(':', 'h');
+  let nextLine = '';
+  if (next && next.at) {
+    const d = new Date(next.at);
+    const day = isoDate(d) === today() ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'numeric' });
+    nextLine = `<div class="ok-line">⏰ Prochain rappel : ${day} à ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`
+      + (next.exact ? '' : `<p class="muted"><b>Heure approximative</b> : autorise les alarmes exactes. <button class="btn ghost" id="apkExact">Autoriser</button></p>`);
+  }
+  return `<div class="card"><h3>🔔 Petits rappels</h3>
+    <p class="muted">Lundi, mardi, jeudi et vendredi : un petit mot <b>à ${hh(t1)}</b> et un autre <b>à ${hh(t2)}</b> (pas de rappel le soir si ta séance est déjà faite).</p>
+    ${times ? `<div class="sheet-h">Heures des rappels</div>
+    <div class="btn-row"><input class="inp" type="time" id="apkT1" value="${t1}"><input class="inp" type="time" id="apkT2" value="${t2}"></div>
+    <div style="height:8px"></div>
+    <button class="btn block ghost" id="apkSaveTimes">Enregistrer les heures</button>
+    <div style="height:10px"></div>` : ''}
+    ${allowed ? `<div class="ok-line">✓ Rappels programmés dans le téléphone, même en veille</div>`
+      : `<p class="muted"><b>Notifications bloquées.</b> Autorise-les dans les réglages de l’appli.</p>`}
+    ${nextLine}
+    <div class="btn-row"><button class="btn" id="apkTest">Tester (dans 1 min)</button><button class="btn ghost" id="apkSettings">Réglages de l’appli</button></div>
+    <p class="muted">Pour le test : appuie, verrouille ton téléphone et attends 1 minute 🌸</p>
+  </div>`;
+}
+
 function remindersCard() {
+  if (IS_APK) return apkRemindersCard();
   const p = data.push;
   const on = p && 'Notification' in window && Notification.permission === 'granted';
   return `<div class="card"><h3>🔔 Petits rappels</h3>
     <p class="muted">Lundi, mardi, jeudi et vendredi : un petit mot <b>à 12h</b> et un autre <b>à 19h30</b>, 30 minutes avant ta séance de 20h.</p>
+    <p class="muted">📱 Rappels plus fiables (même en veille) avec <a href="${APK_URL}" target="_blank" rel="noopener">l’appli Android</a>.</p>
     ${!on ? `<button class="btn block" id="pushOn">Activer les rappels</button>` : `
       <div class="ok-line">✓ Rappels activés sur ce téléphone</div>
       <div class="sheet-h">Dernière étape (une seule fois)</div>
@@ -178,6 +213,20 @@ function remindersCard() {
   </div>`;
 }
 function bindReminders() {
+  const t = document.getElementById('apkTest');
+  if (t) t.addEventListener('click', () => { window.AndroidApp.testReminder(60); toast('⏱️ Petit test dans 1 minute'); });
+  const st = document.getElementById('apkSettings');
+  if (st) st.addEventListener('click', () => window.AndroidApp.openAppSettings());
+  const ex = document.getElementById('apkExact');
+  if (ex) ex.addEventListener('click', () => window.AndroidApp.allowExactAlarms());
+  const sv = document.getElementById('apkSaveTimes');
+  if (sv) sv.addEventListener('click', () => {
+    const a = document.getElementById('apkT1').value, b = document.getElementById('apkT2').value;
+    if (!a || !b) { toast('Choisis les 2 heures'); return; }
+    window.AndroidApp.setTimes(a, b);
+    toast('⏰ Heures enregistrées');
+    renderSettings();
+  });
   const on = document.getElementById('pushOn');
   if (on) on.addEventListener('click', () => {
     if (data.push && !confirm('Créer un nouveau code ? Il faudra le recoller dans GitHub.')) return;
@@ -211,7 +260,8 @@ async function exportData() {
   const name = `entrainement-sauvegarde-${today()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   let shared = false;
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+  if (IS_APK) { window.AndroidApp.shareFile(name, json); shared = true; }
+  else if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Sauvegarde Entraînement' }); shared = true; } catch (e) { if (e.name === 'AbortError') return; }
   }
   if (!shared) {

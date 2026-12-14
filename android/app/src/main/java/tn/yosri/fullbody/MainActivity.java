@@ -26,7 +26,7 @@ import java.nio.charset.StandardCharsets;
 
 /** L'app Full Body (le site) dans une vraie application Android, avec des rappels programmés dans le téléphone. */
 public class MainActivity extends Activity {
-    static final String HOME = "https://yosriraboudi.github.io/fullbody-app/";
+    static final String HOME = BuildConfig.HOME;
     static final int REQ_FILE = 10;
 
     private WebView web;
@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(0xFF111827);
+        web.setBackgroundColor(Reminders.FARAH ? 0xFFFFF5F8 : 0xFF111827);
         setContentView(web);
 
         WebSettings s = web.getSettings();
@@ -172,11 +172,11 @@ public class MainActivity extends Activity {
                     try (FileOutputStream out = new FileOutputStream(f)) {
                         out.write(content.getBytes(StandardCharsets.UTF_8));
                     }
-                    Uri uri = FileProvider.getUriForFile(MainActivity.this, "tn.yosri.fullbody.files", f);
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
                     Intent send = new Intent(Intent.ACTION_SEND)
                             .setType("application/json")
                             .putExtra(Intent.EXTRA_STREAM, uri)
-                            .putExtra(Intent.EXTRA_SUBJECT, "Sauvegarde Full Body")
+                            .putExtra(Intent.EXTRA_SUBJECT, Reminders.FARAH ? "Sauvegarde Entraînement" : "Sauvegarde Full Body")
                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     startActivity(Intent.createChooser(send, "Enregistrer la sauvegarde"));
                 } catch (Exception e) {
