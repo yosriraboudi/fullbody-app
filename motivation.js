@@ -166,10 +166,21 @@ const IS_APK = !!window.AndroidApp;
 function apkRemindersCard() {
   let allowed = true;
   try { allowed = window.AndroidApp.notificationsAllowed(); } catch (e) { /* ancienne version */ }
+  let next = null;
+  try { next = JSON.parse(window.AndroidApp.nextReminder()); } catch (e) { /* APK d'avant le 14/12 : pas d'info */ }
+  let nextLine = '<p class="muted">Mets à jour l’appli pour voir l’heure du prochain rappel : <a href="' + APK_URL + '" target="_blank" rel="noopener">télécharger la dernière version</a>.</p>';
+  if (next && next.at) {
+    const d = new Date(next.at);
+    const isToday = isoDate(d) === today();
+    const day = isToday ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'numeric' });
+    nextLine = `<div class="ok-line">⏰ Prochain rappel : ${day} à ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`
+      + (next.exact ? '' : `<p class="muted"><b>Heure approximative</b> : autorise les alarmes exactes pour l’appli. <button class="btn ghost" id="apkExact">Autoriser</button></p>`);
+  }
   return `<div class="card"><h3>🔔 Notifications de rappel</h3>
     <p class="muted">Lundi, mercredi et vendredi : un rappel <b>à 12h</b> et un autre <b>à 19h30</b>. Mardi, jeudi et samedi : rappel de rattrapage aux mêmes heures, seulement si la séance de la veille n’a pas été faite.</p>
     ${allowed ? `<div class="ok-line">✓ Rappels programmés dans le téléphone, même en veille</div>`
       : `<p class="muted"><b>Notifications bloquées.</b> Autorise-les dans les réglages de l’appli.</p>`}
+    ${nextLine}
     <div class="btn-row"><button class="btn" id="apkTest">Tester (dans 1 min)</button><button class="btn ghost" id="apkSettings">Réglages de l’appli</button></div>
     <p class="muted">Pour le test : appuie, verrouille ton téléphone et attends 1 minute.</p>
   </div>`;
@@ -200,6 +211,8 @@ function remindersCard() {
 function bindReminders() {
   const t = document.getElementById('apkTest');
   if (t) t.addEventListener('click', () => { window.AndroidApp.testReminder(60); toast('⏱️ Notification de test dans 1 minute'); });
+  const ex = document.getElementById('apkExact');
+  if (ex) ex.addEventListener('click', () => window.AndroidApp.allowExactAlarms());
   const st = document.getElementById('apkSettings');
   if (st) st.addEventListener('click', () => window.AndroidApp.openAppSettings());
   const on = document.getElementById('pushOn');

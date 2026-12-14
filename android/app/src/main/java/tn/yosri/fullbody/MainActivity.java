@@ -124,6 +124,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String nextReminder() {
+            return Reminders.nextInfo(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void allowExactAlarms() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                }
+            });
+        }
+
+        @JavascriptInterface
         public boolean notificationsAllowed() {
             return NotificationManagerCompat.from(MainActivity.this).areNotificationsEnabled();
         }
