@@ -1,5 +1,5 @@
-const CACHE = 'fullbody-v18';
-const FILES = ['./', './index.html', './style.css?v=18', './app.js?v=18', './program.js?v=18', './exinfo.js?v=18', './motivation.js?v=18', './fx.js?v=18', './manifest.webmanifest', './icons/icon-v3-192.png', './icons/icon-v3-512.png'];
+const CACHE = 'fullbody-v20';
+const FILES = ['./', './index.html', './style.css?v=20', './app.js?v=20', './program.js?v=20', './exinfo.js?v=20', './motivation.js?v=20', './fx.js?v=20', './manifest.webmanifest', './icons/icon-v3-192.png', './icons/icon-v3-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('fullbody-') && k !== CACHE && k !== 'fullbody-gifs').map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('fullbody-') && k !== CACHE && k !== 'fullbody-gifs' && k !== 'fullbody-state').map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });
@@ -41,12 +41,30 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Notifications de rappel envoyées par la tâche GitHub.
+// Rappel de rattrapage (mar/jeu/sam) : affiché seulement si la séance de la veille n'a pas été faite.
+async function catchupDone(type, since) {
+  try {
+    const res = await (await caches.open('fullbody-state')).match('./etat.json');
+    if (!res) return false;
+    const st = await res.json();
+    if (since < st.startDate) return true; // le programme n'avait pas commencé
+    return st.done.some((x) => x.t === type && x.d >= since);
+  } catch (err) { return false; }
+}
 self.addEventListener('push', (e) => {
   let d = { title: 'Full Body', body: 'C’est l’heure de ta séance !' };
   try { d = e.data.json(); } catch (err) { /* message simple */ }
-  e.waitUntil(self.registration.showNotification(d.title, {
-    body: d.body, icon: 'icons/icon-v3-192.png', badge: 'icons/icon-v3-192.png', vibrate: [200, 100, 200], tag: 'rappel',
-  }));
+  const opts = { body: d.body, icon: 'icons/icon-v3-192.png', badge: 'icons/icon-v3-192.png', vibrate: [200, 100, 200], tag: 'rappel' };
+  e.waitUntil((async () => {
+    if (d.catchup && await catchupDone(d.catchup, d.since)) {
+      // Déjà rattrapée : Chrome exige une notification, on en montre une silencieuse et on la ferme aussitôt.
+      await self.registration.showNotification('Full Body', { silent: true, tag: 'rattrapage-ok' });
+      const list = await self.registration.getNotifications({ tag: 'rattrapage-ok' });
+      list.forEach((n) => n.close());
+      return;
+    }
+    await self.registration.showNotification(d.title, opts);
+  })());
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

@@ -1,6 +1,6 @@
 name: Rappels de séance
 
-# Lancée à l'heure exacte par cron-job.org (lundi, mercredi, vendredi à 8h00 et 19h30),
+# Lancée à l'heure exacte par cron-job.org (du lundi au samedi à 12h00 et 19h30 ; mar/jeu/sam = rappel de rattrapage),
 # ou à la main depuis l'onglet Actions pour tester.
 on:
   workflow_dispatch:

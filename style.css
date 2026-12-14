@@ -470,3 +470,5 @@ body.home-tighter .banners { display: grid; grid-template-columns: repeat(auto-f
 body.home-tighter .banners .banner { margin: 0; padding: 8px 10px; gap: 8px; font-size: 12.5px; line-height: 1.25; }
 body.home-tighter .banners .banner .btn { display: none; }
 body.home-tighter .banners .banner > span { font-size: 16px; }
+/* v20 : « Jour de repos » devient un titre de section comme le reste de l'app */
+.rest-title { margin-top: 4px; }
