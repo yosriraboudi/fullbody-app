@@ -195,13 +195,24 @@ function renderToday() {
         const ok = thisWeek.some((s) => s.type === k);
         return `<div class="wd ${ok ? 'ok' : ''}" style="--c:${colorOf(k)}"><b>${ok ? '✓' : k}</b><span>${['', 'Lun', '', 'Mer', '', 'Ven'][PROGRAM[k].day]}</span></div>`;
       }).join('')}</div>
-      <div class="cheer">${CHEERS[(parseDate(t).getDate()) % CHEERS.length]}</div></div></div>`;
-
-  html += streakCard();
+      ${streakLine()}</div></div>`;
 
   $view.innerHTML = greeting() + motivationBanners() + html;
   bindBanners();
+  fitHome();
 }
+
+// Accueil sans défilement : on resserre l'affichage si l'écran est petit.
+function fitHome() {
+  const b = document.body;
+  b.classList.remove('home-tight', 'home-tighter', 'home-scroll');
+  const tabsH = document.getElementById('tabs').offsetHeight;
+  const over = () => { const last = $view.lastElementChild; return !!last && last.getBoundingClientRect().bottom + window.scrollY > window.innerHeight - tabsH - 4; };
+  if (over()) b.classList.add('home-tight');
+  if (over()) b.classList.add('home-tighter');
+  if (over()) b.classList.add('home-scroll'); // très petit écran : on laisse défiler plutôt que de cacher du contenu
+}
+window.addEventListener('resize', () => { if (document.body.classList.contains('home')) fitHome(); });
 
 $view.addEventListener('click', (e) => {
   const start = e.target.closest('[data-start]');
