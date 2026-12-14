@@ -37,7 +37,13 @@ if (kind === 'test') {
 
 webpush.setVapidDetails('mailto:noreply@example.com', cfg.publicKey, cfg.privateKey);
 try {
-  await webpush.sendNotification(cfg.subscription, JSON.stringify(payload), { TTL: 3600 });
+  // urgency 'high' : Android livre tout de suite même si le téléphone est en veille (sinon le message
+  // peut attendre la sortie de veille et expirer). Le rappel de midi reste valable 4 h, celui du soir 1 h.
+  const res = await webpush.sendNotification(cfg.subscription, JSON.stringify(payload), {
+    TTL: kind === 'morning' || kind === 'midi' ? 4 * 3600 : 3600,
+    urgency: 'high',
+  });
+  console.log('Réponse du service push :', res.statusCode);
   console.log('Notification envoyée :', payload.title);
 } catch (e) {
   console.error('Échec de l’envoi :', e.statusCode, e.body);
