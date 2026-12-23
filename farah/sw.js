@@ -1,5 +1,5 @@
-const CACHE = 'farah-v2';
-const FILES = ['./', './index.html', './style.css?v=2', './app.js?v=2', './program.js?v=2', './exinfo.js?v=2', './motivation.js?v=2', './fx.js?v=2', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'farah-v3';
+const FILES = ['./', './index.html', './style.css?v=3', './app.js?v=3', './program.js?v=3', './exinfo.js?v=3', './motivation.js?v=3', './fx.js?v=3', './progress.js?v=3', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const GIFS = 'farah-gifs';
 
 self.addEventListener('install', (e) => {
