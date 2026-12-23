@@ -75,8 +75,16 @@ function sessionStats(s) {
     if (ex.unit === 'reps') reps += num(r.r) || 0;
     if (ex.load && ex.unit === 'reps') volume += (num(r.w) || 0) * (num(r.r) || 0) * (ex.side ? 2 : 1);
   }));
-  const dur = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-  return { volume: Math.round(volume), sets, reps, dur: dur != null && dur < 300 ? dur : null };
+  return { volume: Math.round(volume), sets, reps, dur: sessionMinutes(s) };
+}
+// Durée en minutes. Si « Terminer » a été touché longtemps après la dernière série cochée,
+// on s'arrête à cette série. Au-delà de 5 h, l'heure de fin n'est pas fiable : null.
+function sessionMinutes(s) {
+  if (s.minutes) return s.minutes; // durée écrite à la main
+  if (!s.finishedAt) return null;
+  const forgot = s.lastSetAt && new Date(s.finishedAt) - new Date(s.lastSetAt) > 20 * 60000;
+  const dur = Math.round((new Date(forgot ? s.lastSetAt : s.finishedAt) - new Date(s.startedAt)) / 60000);
+  return dur < 300 ? dur : null;
 }
 function previousSameType(s) {
   const list = finished().filter((x) => x.type === s.type && x.id !== s.id && (x.date + x.startedAt) < (s.date + s.startedAt));

@@ -311,7 +311,7 @@ function renderHistory() {
       html += `<h2>${w >= 1 ? `Semaine ${w} · ` : ''}${fmtShort(mon)} au ${fmtShort(addDays(mon, 6))}</h2><div class="card rows">`;
     }
     const st = sessionStats(s), recs = sessionRecords(s).length;
-    html += `<button class="row" data-hist="${s.id}"><span class="letter">${s.type}</span><span class="row-main"><span class="row-name">${cap1(fmtDate(s.date))}</span><span class="row-sub">${[st.dur != null ? `${st.dur} min` : '', plural(st.sets, 'série'), recs ? `🏆 ${plural(recs, 'record')}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chevr">›</span></button>`;
+    html += `<button class="row" data-hist="${s.id}"><span class="letter">${s.type}</span><span class="row-main"><span class="row-name">${cap1(fmtDate(s.date))}</span><span class="row-sub">${[st.dur != null ? `${st.dur} min` : 'durée ?', plural(st.sets, 'série'), recs ? `🏆 ${plural(recs, 'record')}` : ''].filter(Boolean).join(' · ')}</span></span><span class="chevr">›</span></button>`;
   });
   if (week) html += '</div>';
   $view.innerHTML = html;
@@ -330,6 +330,8 @@ function sessionSheet(id) {
   const list = PROGRAM[s.type].exercises.filter((ex) => (s.ex[ex.id] || []).some((r) => r.done));
   showSheet(`<div class="sheet-name top">Séance ${s.type}</div><div class="muted">${cap1(fmtDate(s.date))}</div>
     <div class="trio"><div><span>Durée</span><b>${st.dur != null ? st.dur : '–'}</b><small>min</small></div><div><span>Séries</span><b>${st.sets}</b><small>faites</small></div><div><span>Total soulevé</span><b>${fmtInt(st.volume)}</b><small>kg</small></div></div>
+    ${st.dur == null || s.minutes ? `<div class="note"><label for="durMin">${s.minutes ? 'Durée écrite par toi.' : 'Durée inconnue : la séance a été terminée ou modifiée plus de 5 h après son début.'} Combien de minutes a-t-elle duré ?</label>
+      <div class="btn-row dur-row"><input class="inp" id="durMin" inputmode="numeric" value="${s.minutes || ''}" placeholder="60"><button class="btn" data-dur="${s.id}">Enregistrer</button></div></div>` : ''}
     ${cmp}
     <div class="sheet-h">Exercices${recs.size ? ' <span class="muted">🏆 = record battu</span>' : ''}</div>
     <div class="log">${list.length ? list.map((ex) => `<div><span class="log-name">${ex.name}${recs.has(ex.id) ? ' 🏆' : ''}</span>${setsCompact(ex, s.ex[ex.id])}</div>`).join('') : '<p class="muted">Aucune série cochée.</p>'}</div>
@@ -338,7 +340,7 @@ function sessionSheet(id) {
 
 /* ---------- Appuis ---------- */
 document.addEventListener('click', (e) => {
-  const hit = e.target.closest('[data-prog],[data-lifttype],[data-lift],[data-howto],[data-month],[data-hist],[data-edit],.chart-hit');
+  const hit = e.target.closest('[data-prog],[data-lifttype],[data-lift],[data-howto],[data-month],[data-hist],[data-edit],[data-dur],.chart-hit');
   if (!hit) return;
   const d = hit.dataset;
   if (d.prog) { progTab = d.prog; renderProgress(); window.scrollTo(0, 0); }
@@ -347,7 +349,15 @@ document.addEventListener('click', (e) => {
   else if (d.howto) { openSheet(d.howto); $sheet.querySelector('.sheet').scrollTop = 0; }
   else if (d.month) { histMonth = d.month; renderHistory(); }
   else if (d.hist) sessionSheet(d.hist);
-  else if (d.edit) { closeSheet(); openSessionId = d.edit; expanded.clear(); render(); window.scrollTo(0, 0); }
+  else if (d.dur) {
+    const n = Math.round(num(document.getElementById('durMin').value) || 0);
+    if (n < 1 || n > 300) { toast('Écris une durée entre 1 et 300 minutes'); return; }
+    data.sessions.find((x) => x.id === d.dur).minutes = n;
+    save();
+    closeSheet();
+    renderHistory();
+    toast('✓ Durée enregistrée');
+  } else if (d.edit) { closeSheet(); openSessionId = d.edit; expanded.clear(); render(); window.scrollTo(0, 0); }
   else {
     const box = hit.closest('.trend');
     const [day, val] = d.cap.split(' : ');
