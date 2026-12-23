@@ -67,16 +67,6 @@ function checkRecord(session, ex, set) {
   }
 }
 
-function allRecords() {
-  const list = [];
-  Object.keys(PROGRAM).forEach((k) => PROGRAM[k].exercises.forEach((ex) => {
-    let best = null, date = null;
-    finished().forEach((s) => { const b = bestOfSets(ex, s.ex[ex.id]); if (b && betterSet(ex, b, best)) { best = b; date = s.date; } });
-    if (best) list.push({ ex, type: k, best, date });
-  }));
-  return list;
-}
-
 /* ---------- Bilan de fin de séance ---------- */
 function sessionStats(s) {
   let volume = 0, sets = 0, reps = 0;
@@ -396,5 +386,5 @@ function bindBanners() {
   const b = document.getElementById('bnBackup');
   if (b) b.addEventListener('click', exportData);
   const p = document.getElementById('bnPhoto');
-  if (p) p.addEventListener('click', () => { tab = 'progress'; render(); setTimeout(() => { const el = document.getElementById('photosBox'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 300); });
+  if (p) p.addEventListener('click', () => { tab = 'progress'; progTab = 'body'; render(); setTimeout(() => { const el = document.getElementById('photosBox'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 300); });
 }
