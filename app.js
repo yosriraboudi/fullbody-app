@@ -105,6 +105,8 @@ document.getElementById('tabs').addEventListener('click', (e) => {
   const order = ['today', 'exercises', 'history', 'progress', 'settings'];
   navDir = order.indexOf(b.dataset.tab) >= order.indexOf(tab) ? 'slide-l' : 'slide-r';
   tab = b.dataset.tab;
+  progTab = 'summary';
+  histMonth = null;
   openSessionId = null;
   summaryId = null;
   render();
@@ -464,130 +466,6 @@ document.getElementById('timerPlus').addEventListener('click', () => {
   timerEnd += 30000; timerTotal += 30000; beeped = false; $timer.classList.remove('ended');
 });
 document.getElementById('timerSkip').addEventListener('click', stopTimer);
-
-/* ---------- Historique ---------- */
-function renderHistory() {
-  $title.textContent = 'Historique';
-  const list = finished().reverse();
-  if (!list.length) { $view.innerHTML = '<p class="muted">Aucune séance terminée pour l’instant.</p>'; return; }
-  $view.innerHTML = list.map((s) => {
-    const prog = PROGRAM[s.type];
-    const nSets = prog.exercises.reduce((n, ex) => n + s.ex[ex.id].filter((r) => r.done).length, 0);
-    const dur = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-    return `<div class="card"><div class="list-item">
-        <div><h3>${prog.name}</h3><div class="muted">${fmtDate(s.date)} · S${Math.max(1, weekIndex(s.date))} · ${nSets} séries${dur && dur < 300 ? ` · ${dur} min` : ''}${sessionStats(s).volume ? ` · ${fmtInt(sessionStats(s).volume)} kg` : ''}${sessionRecords(s).length ? ` · 🏆 ${sessionRecords(s).length}` : ''}</div></div>
-        <button class="btn small ghost" data-open="${s.id}">Voir</button></div>
-      <div class="details">${prog.exercises.filter((ex) => s.ex[ex.id].some((r) => r.done)).map((ex) => `<div>${ex.name} : <span class="muted">${setsText(ex, s.ex[ex.id])}</span></div>`).join('')}</div>
-    </div>`;
-  }).join('');
-}
-
-/* ---------- Progrès ---------- */
-let chartEx = 'dev_couche';
-function lineChart(points, unit) {
-  if (!points.length) return '<p class="muted">Pas encore de données.</p>';
-  const W = 320, H = 180, P = 28;
-  const ys = points.map((p) => p.y);
-  let min = Math.min(...ys), max = Math.max(...ys);
-  if (min === max) { min -= 1; max += 1; }
-  const x = (i) => (points.length === 1 ? W / 2 : P + (i * (W - P - 10)) / (points.length - 1));
-  const y = (v) => H - 22 - ((v - min) * (H - 40)) / (max - min);
-  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
-    <text x="2" y="${y(max) + 3}">${fmtNum(+max.toFixed(1))}</text><text x="2" y="${y(min) + 3}">${fmtNum(+min.toFixed(1))}</text>
-    <path d="${path}" fill="none" stroke="${ACCENT}" stroke-width="2.5"/>
-    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.y)}" r="3.5" fill="${ACCENT}"/>`).join('')}
-    <text x="${x(0)}" y="${H - 4}" text-anchor="start">${fmtShort(points[0].d)}</text>
-    ${points.length > 1 ? `<text x="${x(points.length - 1)}" y="${H - 4}" text-anchor="end">${fmtShort(points[points.length - 1].d)}</text>` : ''}
-  </svg><div class="muted">Dernier : <b style="color:#f1f5f9">${fmtNum(points[points.length - 1].y)} ${unit}</b> · Meilleur : <b style="color:#f1f5f9">${fmtNum(Math.max(...ys))} ${unit}</b></div>`;
-}
-
-function twelveWeeksCard() {
-  const t = today();
-  let html = '';
-  const total = finished().length;
-  html += `<div class="card"><div class="row-between"><div class="week-title">Les 12 semaines</div><div class="muted">${total}/${PROGRAM_WEEKS * 3}</div></div>
-    <div class="bar"><div style="width:${Math.min(100, (total / (PROGRAM_WEEKS * 3)) * 100)}%"></div></div><div class="weekgrid">`;
-  const cw = weekIndex(t);
-  for (let w = 1; w <= PROGRAM_WEEKS; w++) {
-    const ws = addDays(data.startDate, (w - 1) * 7);
-    const types = finished().filter((s) => s.date >= ws && s.date <= addDays(ws, 6)).map((s) => s.type);
-    html += `<div class="weekcol">${[0, 1, 2].map((i) => `<div class="dot" ${types[i] ? `style="background:${colorOf(types[i])}"` : ''}></div>`).join('')}<div class="weeknum ${w === cw ? 'current' : ''}">${w}</div></div>`;
-  }
-  html += `</div></div>`;
-
-  return html;
-}
-
-function renderProgress() {
-  $title.textContent = 'Progrès';
-  const t = today();
-  const all = finished();
-  const weeksDone = new Set(all.map((s) => mondayOf(s.date)));
-  const body = [...data.body].sort((a, b) => a.date.localeCompare(b.date));
-  const lastBody = body[body.length - 1];
-  const firstBody = body[0];
-
-  let html = `<div class="stats">
-    <div class="stat"><b>${all.length}</b><span>séances</span></div>
-    <div class="stat"><b>${weeksDone.size}</b><span>semaines actives</span></div>
-    <div class="stat"><b>${lastBody && firstBody && lastBody !== firstBody ? (lastBody.weight - firstBody.weight > 0 ? '+' : '') + fmtNum(+(lastBody.weight - firstBody.weight).toFixed(1)) : '–'}</b><span>kg depuis le début</span></div>
-  </div>`;
-  html += twelveWeeksCard();
-
-  // Exercices
-  const ex = findEx(chartEx);
-  const pts = all.filter((s) => s.ex[ex.id] && s.ex[ex.id].some((r) => r.done)).map((s) => {
-    const done = s.ex[ex.id].filter((r) => r.done);
-    const yv = ex.load ? Math.max(...done.map((r) => num(r.w) || 0)) : Math.max(...done.map((r) => num(r.r) || 0));
-    return { d: s.date, y: yv };
-  });
-  html += `<h2>Charges par exercice</h2><div class="card">
-    <select class="inp" id="exSelect">${Object.keys(PROGRAM).map((k) => `<optgroup label="${PROGRAM[k].name}">${PROGRAM[k].exercises.map((e) => `<option value="${e.id}" ${e.id === chartEx ? 'selected' : ''}>${e.name}</option>`).join('')}</optgroup>`).join('')}</select>
-    ${lineChart(pts, ex.load ? 'kg' : unitLabel(ex))}</div>`;
-
-  // Records personnels
-  const recs = allRecords();
-  html += `<h2>Records personnels 🏆</h2><div class="card">${recs.length ? Object.keys(PROGRAM).map((k) => {
-    const l = recs.filter((r) => r.type === k);
-    return l.length ? `<div class="rec-group" style="color:${colorOf(k)}">Séance ${k}</div>` + l.map((r) => `<div class="list-item rec-line"><span>${r.ex.name}</span><span><b>${setLabel(r.ex, r.best)}</b> <span class="muted">${fmtShort(r.date)}</span></span></div>`).join('') : '';
-  }).join('') : '<p class="muted">Tes records apparaîtront après ta première séance.</p>'}</div>`;
-
-  // Poids de corps
-  const todayBody = data.body.find((b) => b.date === t) || {};
-  html += `<h2>Poids de corps</h2><div class="card">
-    <div class="grid2">
-      <div><label class="lbl">Poids (kg)</label><input class="inp" id="bw" inputmode="decimal" value="${todayBody.weight ?? ''}" placeholder="${lastBody ? fmtNum(lastBody.weight) : '75'}"></div>
-      <div><label class="lbl">Tour de taille (cm)</label><input class="inp" id="waist" inputmode="decimal" value="${todayBody.waist ?? ''}" placeholder="${lastBody && lastBody.waist ? fmtNum(lastBody.waist) : 'optionnel'}"></div>
-    </div>
-    <div style="height:10px"></div><button class="btn block" id="saveBody">Enregistrer pour aujourd’hui</button>
-    <p class="muted">Conseil : pèse-toi le matin à jeun. L’objectif du programme est de perdre 0,5 à 1 % du poids par semaine.</p>
-    ${lineChart(body.map((b) => ({ d: b.date, y: b.weight })), 'kg')}
-    ${body.some((b) => b.waist) ? '<label class="lbl">Tour de taille</label>' + lineChart(body.filter((b) => b.waist).map((b) => ({ d: b.date, y: b.waist })), 'cm') : ''}
-    ${body.length ? `<div class="details">${body.slice().reverse().slice(0, 8).map((b) => `<div class="list-item"><span>${fmtShort(b.date)} : ${fmtNum(b.weight)} kg${b.waist ? ` · ${fmtNum(b.waist)} cm` : ''}</span><button class="btn small ghost" data-delbody="${b.date}">✕</button></div>`).join('')}</div>` : ''}
-  </div>`;
-
-  // Photos de progression
-  html += `<h2>Photos de progression</h2><div class="card" id="photosBox"><p class="muted">Chargement…</p></div>`;
-  $view.innerHTML = html;
-  renderPhotos();
-
-  document.getElementById('exSelect').addEventListener('change', (e) => { chartEx = e.target.value; renderProgress(); });
-  document.getElementById('saveBody').addEventListener('click', () => {
-    const w = num(document.getElementById('bw').value);
-    const ws = num(document.getElementById('waist').value);
-    if (w == null) { alert('Entre ton poids en kg.'); return; }
-    data.body = data.body.filter((b) => b.date !== t);
-    data.body.push({ date: t, weight: w, waist: ws });
-    save();
-    renderProgress();
-  });
-  $view.querySelectorAll('[data-delbody]').forEach((b) => b.addEventListener('click', () => {
-    data.body = data.body.filter((x) => x.date !== b.dataset.delbody);
-    save();
-    renderProgress();
-  }));
-}
 
 /* ---------- Réglages ---------- */
 function renderSettings() {

@@ -1,5 +1,5 @@
-const CACHE = 'fullbody-v23';
-const FILES = ['./', './index.html', './style.css?v=23', './app.js?v=23', './program.js?v=23', './exinfo.js?v=23', './motivation.js?v=23', './fx.js?v=23', './manifest.webmanifest', './icons/icon-v3-192.png', './icons/icon-v3-512.png'];
+const CACHE = 'fullbody-v24';
+const FILES = ['./', './index.html', './style.css?v=24', './app.js?v=24', './program.js?v=24', './exinfo.js?v=24', './motivation.js?v=24', './fx.js?v=24', './progress.js?v=24', './manifest.webmanifest', './icons/icon-v3-192.png', './icons/icon-v3-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
