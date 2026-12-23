@@ -67,16 +67,6 @@ function checkRecord(session, ex, set) {
   }
 }
 
-function allRecords() {
-  const list = [];
-  Object.keys(PROGRAM).forEach((k) => PROGRAM[k].exercises.forEach((ex) => {
-    let best = null, date = null;
-    finished().forEach((s) => { const b = bestOfSets(ex, s.ex[ex.id]); if (b && betterSet(ex, b, best)) { best = b; date = s.date; } });
-    if (best) list.push({ ex, type: k, best, date });
-  }));
-  return list;
-}
-
 /* ---------- Bilan de fin de séance ---------- */
 function sessionStats(s) {
   let volume = 0, sets = 0, reps = 0;
@@ -85,8 +75,16 @@ function sessionStats(s) {
     if (ex.unit === 'reps') reps += num(r.r) || 0;
     if (ex.load && ex.unit === 'reps') volume += (num(r.w) || 0) * (num(r.r) || 0) * (ex.side ? 2 : 1);
   }));
-  const dur = s.finishedAt ? Math.round((new Date(s.finishedAt) - new Date(s.startedAt)) / 60000) : null;
-  return { volume: Math.round(volume), sets, reps, dur: dur != null && dur < 300 ? dur : null };
+  return { volume: Math.round(volume), sets, reps, dur: sessionMinutes(s) };
+}
+// Durée en minutes. Si « Terminer » a été touché longtemps après la dernière série cochée,
+// on s'arrête à cette série. Au-delà de 5 h, l'heure de fin n'est pas fiable : null.
+function sessionMinutes(s) {
+  if (s.minutes) return s.minutes; // durée écrite à la main
+  if (!s.finishedAt) return null;
+  const forgot = s.lastSetAt && new Date(s.finishedAt) - new Date(s.lastSetAt) > 20 * 60000;
+  const dur = Math.round((new Date(forgot ? s.lastSetAt : s.finishedAt) - new Date(s.startedAt)) / 60000);
+  return dur < 300 ? dur : null;
 }
 function previousSameType(s) {
   const list = finished().filter((x) => x.type === s.type && x.id !== s.id && (x.date + x.startedAt) < (s.date + s.startedAt));
@@ -392,5 +390,5 @@ function bindBanners() {
   const b = document.getElementById('bnBackup');
   if (b) b.addEventListener('click', exportData);
   const p = document.getElementById('bnPhoto');
-  if (p) p.addEventListener('click', () => { tab = 'progress'; render(); setTimeout(() => { const el = document.getElementById('photosBox'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 300); });
+  if (p) p.addEventListener('click', () => { tab = 'progress'; progTab = 'body'; render(); setTimeout(() => { const el = document.getElementById('photosBox'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 300); });
 }
