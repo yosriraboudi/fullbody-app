@@ -365,6 +365,7 @@ $view.addEventListener('click', (e) => {
         else { rIn.focus(); rIn.classList.add('need'); return; }
       }
       r.done = true;
+      if (!s.finishedAt) s.lastSetAt = new Date().toISOString();
       save();
       checkRecord(s, ex, r);
       const y = window.scrollY;
@@ -388,7 +389,7 @@ $view.addEventListener('click', (e) => {
     const missing = PROGRAM[s.type].exercises.reduce((n, ex) => n + s.ex[ex.id].filter((r) => !r.done).length, 0);
     if (missing && !confirm(`Il reste ${missing} série(s) non cochée(s). Terminer quand même ?`)) return;
     s.finished = true;
-    s.finishedAt = new Date().toISOString();
+    if (!s.finishedAt) s.finishedAt = new Date().toISOString(); // « Modifier encore » ne change pas l'heure de fin
     save();
     stopTimer();
     openSessionId = null;

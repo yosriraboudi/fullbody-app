@@ -588,3 +588,4 @@ i.down { background: var(--warn); }
 .sets-c b { color: var(--text); }
 .sheet-btn { margin-top: 18px; }
 @media (max-width: 359px) { .seg button { font-size: 13px; white-space: nowrap; } .verdict { font-size: 15px; } }
+.dur-row { margin-top: 8px; }
