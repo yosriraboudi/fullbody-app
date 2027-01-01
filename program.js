@@ -50,3 +50,8 @@ const PROGRAM = {
 
 const SETS_PER_EXERCISE = 3;
 const PROGRAM_WEEKS = 12;
+
+// Salle fermée : aucune séance prévue entre ces dates (incluses), et toute la suite du programme glisse d'une semaine.
+// Les jours ne changent pas (A lundi, B mercredi, C vendredi) : chaque pause doit donc durer exactement 7 jours.
+// Réveillon 2026 : A faite lundi 28/12, reprise avec la B mercredi 6/1.
+const PAUSES = [{ from: '2026-12-30', to: '2027-01-05' }];

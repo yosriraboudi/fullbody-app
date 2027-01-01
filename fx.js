@@ -136,7 +136,7 @@ function greeting() {
   const h = new Date().getHours();
   const hi = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   const emoji = h < 12 ? '☀️' : h < 18 ? '💪' : '🌙';
-  return `<div class="greet"><div class="greet-hi">${hi} ${emoji}</div><div class="greet-line">${DAY_LINES[new Date().getDay()]}</div></div>`;
+  return `<div class="greet"><div class="greet-hi">${hi} ${emoji}</div><div class="greet-line">${pauseAt(today()) ? 'Salle fermée : récupère bien, tout est décalé.' : DAY_LINES[new Date().getDay()]}</div></div>`;
 }
 
 /* ---------- Écran de démarrage ---------- */
