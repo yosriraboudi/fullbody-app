@@ -175,7 +175,10 @@ function apkRemindersCard() {
     const d = new Date(next.at);
     const isToday = isoDate(d) === today();
     const day = isToday ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'numeric' });
-    nextLine = `<div class="ok-line">⏰ Prochain rappel : ${day} à ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`
+    const pause = pauseAt(isoDate(d));
+    // Pendant la pause, le téléphone se réveille mais n'affiche rien : on annonce la reprise.
+    nextLine = pause ? `<div class="ok-line">⏸ Pas de rappel pendant la pause. Reprise ${fmtDate(addDays(pause.to, 1))}.</div>`
+      : `<div class="ok-line">⏰ Prochain rappel : ${day} à ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`
       + (next.exact ? '' : `<p class="muted"><b>Heure approximative</b> : autorise les alarmes exactes pour l’appli. <button class="btn ghost" id="apkExact">Autoriser</button></p>`);
   }
   return `<div class="card"><h3>🔔 Notifications de rappel</h3>

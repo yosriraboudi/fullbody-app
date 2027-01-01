@@ -135,8 +135,7 @@ function progressSummary() {
   const cw = weekIndex(today());
   let cells = '', inPlan = 0;
   for (let w = 1; w <= PROGRAM_WEEKS; w++) {
-    const ws = addDays(data.startDate, (w - 1) * 7), we = addDays(ws, 6);
-    const n = all.filter((s) => s.date >= ws && s.date <= we).length;
+    const n = all.filter((s) => weekIndex(s.date) === w).length;
     inPlan += n;
     cells += `<div class="wk ${n >= 3 ? 'full' : n ? 'part' : ''} ${w === cw ? 'now' : ''}"><b>${w <= cw ? n : ''}</b><span>S${w}</span></div>`;
   }
@@ -266,9 +265,8 @@ let histMonth = null; // 'AAAA-MM' ; null = mois en cours
 // et qu'elle n'est plus rattrapable le lendemain.
 function plannedState(d, type, all) {
   const t = today();
-  if (d < data.startDate || d > addDays(data.startDate, PROGRAM_WEEKS * 7 - 1)) return '';
-  const mon = mondayOf(d), sun = addDays(mon, 6);
-  if (all.some((s) => s.type === type && s.date >= mon && s.date <= sun)) return '';
+  if (d < data.startDate || d > programEnd()) return '';
+  if (all.some((s) => s.type === type && progMonday(s.date) === progMonday(d))) return '';
   return d < addDays(t, -1) ? 'missed' : 'planned';
 }
 
@@ -279,7 +277,7 @@ function renderHistory() {
   const cur = monthKey(t);
   const m = histMonth || cur;
   const firstMonth = [monthKey(data.startDate), ...all.map((s) => monthKey(s.date)), cur].sort()[0];
-  const lastMonth = [cur, monthKey(addDays(data.startDate, PROGRAM_WEEKS * 7 - 1))].sort()[1];
+  const lastMonth = [cur, monthKey(programEnd())].sort()[1];
   const shift = (n) => monthKey(isoDate(new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + n, 1)));
   const inMonth = all.filter((s) => monthKey(s.date) === m).reverse();
 

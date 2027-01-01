@@ -22,6 +22,10 @@ function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); backu
 function syncSwState() {
   const since = addDays(today(), -10);
   const done = data.sessions.filter((s) => s.finished && s.date >= since).map((s) => ({ d: s.date, t: s.type }));
+  // Séances annulées par une pause : marquées comme faites ici, seulement pour que leurs rappels ne sonnent pas.
+  PAUSES.filter((p) => p.to >= since).forEach((p) => {
+    for (let d = p.from; d <= p.to; d = addDays(d, 1)) { const k = usualType(d); if (k) done.push({ d: p.to, t: k }); }
+  });
   const json = JSON.stringify({ startDate: data.startDate, done });
   if (window.AndroidApp) { try { window.AndroidApp.setState(json); } catch (e) { /* ignore */ } }
   if (!('caches' in window)) return;
@@ -41,11 +45,22 @@ const mondayOf = (s) => { const d = parseDate(s); const wd = (d.getDay() + 6) % 
 const fmtNum = (n) => String(n).replace('.', ',');
 const num = (v) => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
 
-function typeForDate(s) {
+const pauseAt = (s) => PAUSES.find((p) => s >= p.from && s <= p.to) || null;
+// Date « dans le programme » : sans les jours de pause. Mer. 6/1 compte comme mer. 30/12.
+const progDate = (s) => PAUSES.reduceRight((d, p) => (d < p.from ? d : d <= p.to ? p.from : addDays(d, -7)), s);
+const progMonday = (s) => mondayOf(progDate(s));
+// Dernier jour du programme dans le calendrier, pauses comprises.
+function programEnd() {
+  let d = addDays(data.startDate, PROGRAM_WEEKS * 7 - 1);
+  PAUSES.forEach((p) => { if (p.from >= data.startDate && p.from <= d) d = addDays(d, 7); });
+  return d;
+}
+const typeForDate = (s) => (pauseAt(s) ? null : usualType(s));
+function usualType(s) {
   const wd = parseDate(s).getDay();
   return Object.keys(PROGRAM).find((k) => PROGRAM[k].day === wd) || null;
 }
-function weekIndex(s) { return Math.floor(daysBetween(data.startDate, s) / 7) + 1; }
+function weekIndex(s) { return Math.floor(daysBetween(progDate(data.startDate), progDate(s)) / 7) + 1; }
 
 /* ---------- Séances ---------- */
 const finished = () => data.sessions.filter((s) => s.finished).sort((a, b) => (a.date + a.startedAt).localeCompare(b.date + b.startedAt));
@@ -156,19 +171,21 @@ const DAY_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
 // Jour de repos : on montre les 3 séances pour pouvoir rattraper facilement.
 function restDayList(t, mon, thisWeek) {
   const y = addDays(t, -1);
+  const pause = pauseAt(t);
   const items = Object.keys(PROGRAM).map((k) => {
-    const d = addDays(mon, (PROGRAM[k].day + 6) % 7);
+    let d = addDays(mon, (PROGRAM[k].day + 6) % 7);
+    if (pauseAt(d)) d = addDays(d, 7); // décalée d'une semaine
     const done = thisWeek.some((s) => s.type === k);
     const missed = !done && d < t && d >= data.startDate;
     let status, rank;
     if (done) { status = '✓ Faite cette semaine'; rank = 3; }
     else if (missed && d === y) { status = 'Ratée hier : fais-la aujourd’hui'; rank = 0; }
     else if (missed) { status = `À rattraper (prévue ${DAY_LONG[PROGRAM[k].day]})`; rank = 1; }
-    else { status = `Prévue ${DAY_LONG[PROGRAM[k].day]}`; rank = 2; }
+    else { status = `Prévue ${pause ? fmtDate(d) : DAY_LONG[PROGRAM[k].day]}`; rank = 2; }
     return { k, done, missed, status, rank };
   }).sort((a, b) => a.rank - b.rank || a.k.localeCompare(b.k));
   const anyMissed = items.some((i) => i.missed);
-  return `<div class="section-title rest-title">Jour de repos · ${anyMissed ? 'séance à rattraper' : 'envie de bouger ?'}</div>
+  return `<div class="section-title rest-title">${pause ? `Pause · reprise ${fmtDate(addDays(pause.to, 1))}` : `Jour de repos · ${anyMissed ? 'séance à rattraper' : 'envie de bouger ?'}`}</div>
     <div class="rest-list">${items.map((i) => `<button class="rest-card ${i.missed ? 'missed' : ''} ${i.done ? 'done' : ''}" style="--c:${colorOf(i.k)}" data-start="${i.k}">
       <b class="rest-letter">${i.done ? '✓' : i.k}</b>
       <span class="rest-txt"><span class="rest-name">${PROGRAM[i.k].name}</span><small>${i.status}</small></span>
@@ -183,8 +200,8 @@ function renderToday() {
   const cur = inProgress();
   let html = '';
 
-  const mon = mondayOf(t);
-  const thisWeek = finished().filter((s) => s.date >= mon && s.date <= addDays(mon, 6));
+  const mon = progMonday(t); // semaine du programme : celle du réveillon continue après la pause
+  const thisWeek = finished().filter((s) => progMonday(s.date) === mon);
 
   // Série de régularité juste au-dessus de la carte de la séance du jour
   html += streakCard();
